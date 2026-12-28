@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#121212">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Sahod: Budget &amp; Debt Tracker</title>
+<style>
+:root{color-scheme:dark;--bg:#121212;--card:#1e1e1e;--line:#303030;--text:#f2f2f2;--mute:#a3a3a3;--blue:#3b82f6;--green:#22c55e;--red:#f97316}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:2}
+nav b{display:none}
+nav button{flex:1;background:none;border:0;color:var(--mute);padding:14px 2px}
+nav button.on{color:var(--blue);font-weight:700}
+main{max-width:980px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 16px 100px}
+@media(min-width:800px){nav{top:0;right:auto;width:210px;flex-direction:column;justify-content:flex-start;padding:20px 12px;border:0}nav b{display:block;font-size:22px;margin:0 12px 20px}nav button{flex:none;text-align:left;padding:12px}main{margin-left:230px;padding-bottom:30px}}
+input,select,textarea,.btn{font:inherit;color:var(--text);background:#151515;border:1px solid var(--line);border-radius:10px;padding:10px;width:100%;min-width:0}
+.btn{width:auto;cursor:pointer}.pri{background:var(--blue);border-color:var(--blue);font-weight:700}
+label{display:block;color:var(--mute);font-size:13px}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-top:12px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.grid .card{margin:0}
+.grid{margin-top:12px}
+.hero{border-left:5px solid var(--blue)}.big{font-size:34px;font-weight:800}
+.num{font-size:21px;font-weight:700;overflow-wrap:anywhere}
+.g{color:var(--green)}.r{color:var(--red)}.m{color:var(--mute);font-size:13px}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.seg{display:flex;gap:8px;margin-top:12px}.seg .btn{flex:1}
+.bar{height:12px;background:var(--line);border-radius:9px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%}
+.donut{width:150px;height:150px;border-radius:50%;margin:8px auto;display:grid;place-items:center}
+.donut span{width:112px;height:112px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:26px;font-weight:800}
+.debt{border-left:4px solid var(--red)}.debt.paid{border-color:var(--green)}
+textarea{margin:8px 0;resize:vertical}
+h2{margin:0 0 4px;font-size:18px}
+</style>
+</head>
+<body>
+<nav></nav>
+<main>
+<div class="row"><h2 id="title"></h2><input type="month" id="month" aria-label="Month" style="width:auto"></div>
+<div id="view"></div>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const peso=n=>(n<0?'-':'')+'₱'+Math.abs(n).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const pages={dash:'Dashboard',debts:'Debts',month:'Monthly',hist:'History'};
+let data={salary:{},debts:[],history:[]},db,page='dash',cut=+today().slice(8)<=15?15:31,edit=null,armed=null;
+$('#month').value=today().slice(0,7);
+
+function save(){
+  if(!db)return alert('Hindi na-save: walang storage ang browser na ito.');
+  const t=db.transaction('s','readwrite');
+  t.objectStore('s').put(data,'data');
+  t.onerror=t.onabort=()=>alert('Hindi na-save. Mag-backup at i-check ang storage ng phone.');
+}
+const list=c=>data.debts.filter(d=>d.month===$('#month').value&&(!c||d.cut===c)).sort((a,b)=>a.due.localeCompare(b.due));
+const sum=a=>a.reduce((t,d)=>t+d.amount,0);
+function stats(c){
+  const m=$('#month').value,l=list(c),total=sum(l),paid=sum(l.filter(d=>d.paid));
+  const salary=(c?[c]:[15,31]).reduce((t,x)=>t+(data.salary[m+'-'+x]||0),0);
+  return{salary,total,paid,unpaid:total-paid,left:salary-total,pct:total?Math.round(paid/total*100):0};
+}
+const card=(label,v,cls='')=>`<div class="card"><div class="m">${label}</div><div class="num ${cls}">${peso(v)}</div></div>`;
+const bar=(label,v,max,color)=>`<div class="row m"><span>${label}</span><span>${peso(v)}</span></div><div class="bar"><i style="width:${max?Math.min(100,v/max*100):0}%;background:${color}"></i></div>`;
+const seg=()=>`<div class="seg">${[15,31].map(c=>`<button class="btn ${cut===c?'pri':''}" data-cut="${c}">${c===15?'15th':'31st'} cutoff</button>`).join('')}</div>`;
+const overview=s=>`<div class="card hero"><div class="m">Matitira pagkatapos bayaran lahat ng utang</div><div class="big ${s.left<0?'r':''}">${peso(s.left)}</div>${s.left<0?'<div class="r">Kulang ang sahod sa mga utang.</div>':''}</div>
+<div class="grid">${card('Sahod',s.salary)}${card('Total na utang',s.total)}${card('Bayad na',s.paid,'g')}${card('Hindi pa bayad',s.unpaid,'r')}</div>
+<div class="card"><h2>Payment progress</h2><div class="donut" style="background:conic-gradient(var(--green) ${s.pct}%,${s.total?'var(--red)':'var(--line)'} 0)"><span>${s.pct}%</span></div><div class="m" style="text-align:center">Green: bayad. Orange: hindi pa.</div></div>`;
+
+const views={
+dash(){
+  const s=stats(cut),m=$('#month').value;
+  return seg()+`<div class="card"><label>Expected salary (₱)<input id="salary" type="number" inputmode="decimal" min="0" step="0.01" value="${data.salary[m+'-'+cut]??''}" placeholder="Ilagay ang sahod"></label></div>`+overview(s)+
+  `<div class="card"><h2>Saan napupunta ang sahod</h2>${bar('Bayad',s.paid,s.salary,'var(--green)')}${bar('Hindi pa bayad',s.unpaid,s.salary,'var(--red)')}${bar('Matitira',Math.max(0,s.left),s.salary,'var(--blue)')}</div>
+  <div class="card"><h2>Susunod na babayaran</h2>${list(cut).filter(d=>!d.paid).map(d=>`<div class="row"><span>${esc(d.name)}<div class="${d.due<today()?'r':'m'}">${d.due<today()?'Overdue':'Due'} ${d.due}</div></span><b>${peso(d.amount)}</b></div>`).join('')||'<div class="m">Walang unpaid na utang.</div>'}</div>`;
+},
+debts(){
+  const d=data.debts.find(x=>x.id===edit)||{cut,due:$('#month').value+(cut===15?'-15':'-28')};
+  return seg()+`<form class="card" id="form"><h2>${edit?'I-edit ang utang':'Magdagdag ng utang'}</h2>
+  <label>Pangalan<input name="name" required value="${esc(d.name)}"></label>
+  <label>Halaga (₱)<input name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required value="${d.amount??''}"></label>
+  <label>Due date<input name="due" type="date" required value="${d.due}"></label>
+  <label>Cutoff<select name="cut"><option value="15">15th</option><option value="31" ${d.cut===31?'selected':''}>31st</option></select></label>
+  <label>Notes<textarea name="note">${esc(d.note)}</textarea></label>
+  <button class="btn pri">${edit?'I-save ang changes':'Add debt'}</button> ${edit?'<button type="button" class="btn" data-a="cancel">Cancel</button>':''}</form>
+  <button class="btn" data-a="copy" style="margin-top:12px">Kopyahin ang utang ng nakaraang buwan</button>
+  `+(list(cut).map(d=>`<div class="card debt ${d.paid?'paid':''}"><div class="row"><b>${esc(d.name)}</b><span class="num">${peso(d.amount)}</span></div>
+  <div class="m">Due ${d.due} · <span class="${d.paid?'g':'r'}">${d.paid?'Paid '+d.paidOn:'Unpaid'}</span></div>
+  <textarea data-note="${d.id}" placeholder="Notes" aria-label="Notes">${esc(d.note)}</textarea>
+  <div class="row"><button class="btn pri" data-a="pay" data-id="${d.id}">${d.paid?'Mark unpaid':'Mark paid'}</button><span><button class="btn" data-a="edit" data-id="${d.id}">Edit</button> <button class="btn r" data-a="del" data-id="${d.id}">${armed===d.id?'Sure? Tap ulit':'Delete'}</button></span></div></div>`).join('')||'<div class="card m">Wala pang utang sa cutoff na ito. Magdagdag sa form sa taas.</div>');
+},
+month(){
+  const s=stats(),a=stats(15),b=stats(31),max=Math.max(a.salary,a.total,b.salary,b.total);
+  return overview(s)+[[a,'15th'],[b,'31st']].map(([x,n])=>`<div class="card"><h2>${n} cutoff</h2>${bar('Sahod',x.salary,max,'var(--blue)')}${bar('Utang',x.total,max,'var(--red)')}${bar('Bayad',x.paid,max,'var(--green)')}<div class="row"><span>Matitira</span><b class="${x.left<0?'r':''}">${peso(x.left)}</b></div></div>`).join('');
+},
+hist(){
+  return `<div class="card"><h2>Backup</h2><div class="m">Mag-download ng backup paminsan-minsan para hindi mawala ang records.</div><p><button class="btn pri" data-a="export">Download backup</button></p><label>I-restore mula sa backup<input type="file" id="import" accept=".json,application/json"></label></div>
+  <div class="card"><h2>Payment history</h2>${data.history.slice().reverse().map(h=>`<div class="row"><span>${esc(h.name)}<div class="m">${esc(h.date)}, para sa ${esc(h.month)}</div></span><span class="${h.paid?'g':'r'}">${h.paid?'Paid':'Unpaid'} ${peso(+h.amount)}</span></div>`).join('')||'<div class="m">Wala pang payment.</div>'}</div>`;
+}};
+function render(){
+  $('#title').textContent=pages[page];
+  $('nav').innerHTML='<b>Sahod</b>'+Object.entries(pages).map(([k,v])=>`<button data-page="${k}" class="${k===page?'on':''}">${v}</button>`).join('');
+  $('#view').innerHTML=views[page]();
+}
+document.onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const {page:p,cut:c,a,id}=b.dataset;
+  if(p){page=p;edit=null}
+  else if(c){cut=+c;edit=null}
+  else if(a){
+    const d=data.debts.find(x=>x.id===id);
+    if(a==='cancel')edit=null;
+    if(a==='edit'){edit=id;scrollTo(0,0)}
+    if(a==='pay'){d.paid=!d.paid;d.paidOn=d.paid?today():'';data.history.push({date:today(),name:d.name,amount:d.amount,month:d.month,paid:d.paid});save()}
+    if(a==='del'){if(armed===id){data.debts=data.debts.filter(x=>x!==d);armed=null;if(edit===id)edit=null;save()}else armed=id}
+    if(a==='copy'){
+      const m=$('#month').value,[y,n]=m.split('-').map(Number),prev=new Date(Date.UTC(y,n-2,1)).toISOString().slice(0,7);
+      const days=new Date(y,n,0).getDate();
+      const add=data.debts.filter(x=>x.month===prev&&!list().some(z=>z.name===x.name&&z.cut===x.cut)).map(x=>({...x,id:Date.now()+Math.random().toString(36),month:m,due:m+'-'+String(Math.min(+x.due.slice(8),days)).padStart(2,'0'),paid:false,paidOn:''}));
+      if(add.length){data.debts.push(...add);save()}else alert('Walang bagong makokopya.');
+    }
+    if(a==='export'){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));l.download='sahod-backup-'+today()+'.json';l.click();return}
+  }else return;
+  render();
+};
+document.onsubmit=e=>{
+  e.preventDefault();
+  const f=Object.fromEntries(new FormData(e.target));
+  const v={name:f.name,amount:+f.amount,due:f.due,cut:+f.cut,note:f.note};
+  const d=data.debts.find(x=>x.id===edit);
+  if(d)Object.assign(d,v);else data.debts.push({...v,id:Date.now()+'',month:$('#month').value,paid:false,paidOn:''});
+  cut=v.cut;edit=null;save();render();
+};
+document.onchange=async e=>{
+  const t=e.target;
+  if(t.id==='month'){edit=null;render()}
+  else if(t.id==='salary'){data.salary[$('#month').value+'-'+cut]=Math.max(0,+t.value||0);save();render()}
+  else if(t.dataset.note){data.debts.find(d=>d.id===t.dataset.note).note=t.value;save()}
+  else if(t.id==='import'){
+    try{
+      const x=JSON.parse(await t.files[0].text());
+      if(!x.salary||!Array.isArray(x.debts)||!Array.isArray(x.history))throw 0;
+      if(confirm('Papalitan ang kasalukuyang data. Ituloy?')){data=x;save();render()}
+    }catch{alert('Hindi ito valid na backup file.')}
+  }
+};
+render();
+try{
+  const q=indexedDB.open('sahod',1);
+  q.onupgradeneeded=()=>q.result.createObjectStore('s');
+  q.onsuccess=()=>{db=q.result;const g=db.transaction('s').objectStore('s').get('data');g.onsuccess=()=>{if(g.result)data=g.result;render()}};
+  q.onerror=()=>alert('Hindi mabuksan ang storage. Huwag gumamit ng private/incognito mode.');
+  navigator.storage?.persist?.();
+}catch{alert('Walang storage ang browser na ito.')}
+</script>
+</body>
+</html>
