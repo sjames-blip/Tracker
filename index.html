@@ -34,10 +34,16 @@ nav svg{display:block;margin:0 auto 2px;width:22px;height:22px;fill:none;stroke:
 .pals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .pals .btn{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:12px 4px;font-size:12px}
 .pals .btn.sel{border-color:var(--btn)}.pals i{display:inline-block;width:18px;height:18px;border-radius:50%;margin:0 1px 6px;border:1px solid #8886}
+header{position:relative}.icon{width:46px;height:46px;border-radius:50%;background:var(--card);padding:11px;margin-left:auto;flex:none}
+.icon svg{width:24px;height:24px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linejoin:round}
+#menu{position:absolute;right:0;top:54px;z-index:3;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:6px;min-width:200px;box-shadow:0 10px 30px #0004}
+#menu .btn{display:block;width:100%;text-align:left;background:none}
+#menu[hidden]{display:none}h1[hidden]{display:none}
+.pals i.d{width:100%;height:42px;border-radius:12px}
 </style>
 </head>
 <body>
-<main><div class="row"><h1 id="title"></h1><button class="btn" data-page="look" aria-label="Appearance">🎨</button><input type="month" id="month" aria-label="Month" style="width:auto"></div><div id="view"></div></main>
+<main><header class="row"><h1 id="title"></h1><input type="month" id="month" aria-label="Month" style="width:auto"><button class="btn icon" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M10.5 2h3l.5 2.6 1.8.8 2.2-1.500 2.100 2.100-1.500 2.200.8 1.800 2.600.5v3l-2.600.5-.8 1.800 1.500 2.200-2.100 2.100-2.200-1.500-1.800.8-.5 2.600h-3l-.5-2.600-1.800-.8-2.200 1.500-2.100-2.100 1.500-2.200-.8-1.800-2.600-.5v-3l2.600-.5.8-1.800-1.500-2.200 2.100-2.100 2.200 1.500 1.800-.8z"/></svg></button><div id="menu" hidden><button class="btn" data-page="look">Appearance</button><button class="btn" data-page="more">History &amp; backup</button></div></header><div id="view"></div></main>
 <div id="sheet"></div>
 <nav></nav>
 <script>
@@ -48,15 +54,20 @@ const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOStr
 const uid=()=>Date.now()+Math.random().toString(36).slice(2);
 const pages={home:['Home','M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z'],debts:['Debts','M3 6h18v12H3zM3 10h18'],savings:['Savings','M12 3a9 9 0 100 18 9 9 0 000-18zM12 8v8M8 12h8'],month:['Monthly','M5 20V10M12 20V4M19 20v-7'],more:['History','M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z']};
 const themes={'Blue Noir':['#0b1f4d','#7cb8ff','#f4f7ff'],Forest:['#1d4332','#d3f56b','#f5f0e6'],Ocean:['#0c3b5e','#7fdcf5','#eef7fb'],Sunset:['#6e2432','#ffc857','#fff4ec'],Rose:['#7d2e4d','#ffc2d4','#fdf0f3'],Grape:['#3b2373','#d9bcff','#f5f1fd'],Graphite:['#24272d','#9ff0c4','#f2f3f5'],Rainforest:['#0f4a44','#8ee6a0','#eef6f1'],Mocha:['#4a3026','#f2cfa0','#f7f1ea'],Coral:['#a63a2b','#ffd5c2','#fff3ef'],Sky:['#1d5bd6','#e4f0ff','#ffffff'],Lavender:['#57508f','#e3dcff','#f7f6fc'],Cherry:['#8f1228','#ffd9de','#fff5f5'],Gold:['#2a2410','#f7d35c','#fbf8ec'],Mono:['#111111','#ffffff','#f4f4f4']};
+Object.assign(themes,{Terracotta:['#8a4330','#ffd3a8','#faf0e6'],Honey:['#6b4a12','#ffd977','#fbf3df'],Peach:['#9a4f3f','#ffd9c2','#fdf1e9'],Sand:['#6d5a45','#f0dcb4','#f4ede1'],Cocoa:['#3e2a23','#e8b98f','#f5ebe3'],Olive:['#545a2c','#e6dd9a','#f4f1e1'],Clay:['#7d4b46','#f4c7b5','#f7ece8'],
+Hearts:['#a3365a','#ffc9d9','#fff0f4','heart'],Starry:['#1c2458','#ffe27a','#f3f4fc','star'],Blossom:['#8d4a68','#ffd1e3','#fdf2f6','flower'],Waves:['#0d4f73','#a8e8f5','#eef8fb','wave'],Dots:['#5a3e8c','#e3d2ff','#f7f3fd','dot'],Leaves:['#2f5236','#cfeaa0','#f2f6ea','leaf'],Paws:['#6a432d','#ffd9a8','#fbf1e7','paw'],Clouds:['#35679c','#ffffff','#eef5fc','cloud'],Sunny:['#9a4a0c','#ffd45c','#fff7e3','sun'],Checkers:['#2b4a3f','#d9f2a6','#f4f3e8','check']});
+const shapes={heart:'<path d="M30 40C10 28 18 14 30 24C42 14 50 28 30 40Z"/>',star:'<path d="M30 14l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z"/>',flower:'<circle cx="30" cy="30" r="4"/><circle cx="30" cy="19" r="6"/><circle cx="41" cy="30" r="6"/><circle cx="30" cy="41" r="6"/><circle cx="19" cy="30" r="6"/>',wave:'<path d="M0 30q15-14 30 0t30 0"/>',dot:'<circle cx="15" cy="15" r="4"/><circle cx="45" cy="45" r="4"/>',leaf:'<path d="M16 44C14 22 28 14 46 14C46 34 36 46 16 44ZM16 44L34 26"/>',paw:'<ellipse cx="30" cy="38" rx="9" ry="7"/><circle cx="18" cy="27" r="4"/><circle cx="26" cy="19" r="4"/><circle cx="36" cy="19" r="4"/><circle cx="43" cy="27" r="4"/>',cloud:'<path d="M18 38a8 8 0 010-16a11 11 0 0121-2a9 9 0 012 18z"/>',sun:'<circle cx="30" cy="30" r="8"/><path d="M30 12v6M30 42v6M12 30h6M42 30h6M17 17l4 4M39 39l4 4M43 17l-4 4M21 39l-4 4"/>',check:'<path d="M0 0h30v30H0zM30 30h30v30H30z"/>'};
+const art=(p,color,op)=>p?`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" fill="none" stroke="${color}" stroke-opacity="${op}" stroke-width="2">${shapes[p]}</svg>`)}")`:'none';
 const auto=matchMedia('(prefers-color-scheme: dark)');
 function paint(){
-  const [deep,acc,light]=themes[data.theme]||themes['Blue Noir'];
+  const [deep,acc,light,pat]=themes[data.theme]||themes['Blue Noir'];
   const dark=data.mode==='dark'||(data.mode==='auto'&&auto.matches);
   const mix=(p,base)=>`color-mix(in srgb,${deep} ${p}%,${base})`;
   const v=dark?{bg:mix(12,'#050608'),card:mix(18,'#14161b'),ink:'#f5f7fa',mute:'#a5adba',line:mix(25,'#2c2f36'),soft:mix(20,'#1b1e24'),field:mix(10,'#0e1014'),btn:acc,btnink:'#0b0d12',red:'#ff8a66',green:'#5fd68a'}
   :{bg:light,card:'#fff',ink:'#14181f',mute:'#687080',line:mix(12,'#ececec'),soft:mix(9,'#ececec'),field:mix(3,'#fff'),btn:deep,btnink:'#fff',red:'#d9481f',green:'#1b7f43'};
   const root=document.documentElement.style;
   Object.entries({...v,deep,lime:acc}).forEach(([k,x])=>root.setProperty('--'+k,x));
+  document.body.style.backgroundImage=art(pat,dark?acc:deep,.16);
   root.colorScheme=dark?'dark':'light';
   $('meta[name=theme-color]').content=dark?'#08090c':light;
 }
@@ -89,8 +100,8 @@ const del=(id,a)=>`<button class="btn r" data-a="${a}" data-id="${id}">${armed==
 const views={
 look(){
   return hero('Live preview',8700,data.theme,65,[['Salary',15000],['Paid',4100],['Unpaid',2200]])+
-  `<h2>Mode</h2><div class="seg">${['light','dark','auto'].map(m=>`<button class="btn ${data.mode===m?'pri':''}" data-mode="${m}">${m[0].toUpperCase()+m.slice(1)}</button>`).join('')}</div><h2>Color palette</h2><div class="pals">`+
-  Object.entries(themes).map(([n,c])=>`<button class="btn ${data.theme===n?'sel':''}" data-theme="${n}">${c.map(x=>`<i style="background:${x}"></i>`).join('')}<br>${n}</button>`).join('')+'</div>';
+  `<h2>Mode</h2><div class="seg">${['light','dark','auto'].map(m=>`<button class="btn ${data.mode===m?'pri':''}" data-mode="${m}">${m[0].toUpperCase()+m.slice(1)}</button>`).join('')}</div>`+['Colors','With designs'].map((title,i)=>`<h2>${title}</h2><div class="pals">`+
+  Object.entries(themes).filter(([n,c])=>!c[3]===!i).map(([n,c])=>`<button class="btn ${data.theme===n?'sel':''}" data-theme="${n}">${c[3]?`<i class="d" style='background:${c[2]} ${art(c[3],c[0],.6).replace(/"/g,'')} center/30px'></i>`:''}${c.slice(0,3).map(x=>`<i style="background:${x}"></i>`).join('')}<br>${n}</button>`).join('')+'</div>').join('');
 },
 home(){
   const s=stats(cut),due=list(cut).filter(d=>!d.paid);
@@ -124,13 +135,17 @@ function form(){
 function render(){
   paint();
   $('#month').hidden=page==='look';
+  $('#title').hidden=page==='home';
+  $('#menu').hidden=true;
   $('#title').textContent=page==='look'?'Appearance':page==='home'?'Your budget':pages[page][0];
-  $('nav').innerHTML=Object.entries(pages).map(([k,[n,p]])=>`<button data-page="${k}" class="${k===page?'on':''}"><svg viewBox="0 0 24 24"><path d="${p}"/></svg>${n}</button>`).join('');
+  $('nav').innerHTML=Object.entries(pages).filter(([k])=>k!=='more').map(([k,[n,p]])=>`<button data-page="${k}" class="${k===page?'on':''}"><svg viewBox="0 0 24 24"><path d="${p}"/></svg>${n}</button>`).join('');
   $('#view').innerHTML=views[page]();
 }
 const open=(s,id=null)=>{sheet=s;edit=id;$('#sheet').innerHTML=form()};
 document.onclick=e=>{
-  const b=e.target.closest('button');if(!b)return;
+  const b=e.target.closest('button'),menu=$('#menu');
+  if(b?.id==='gear'){menu.hidden=!menu.hidden;return}
+  menu.hidden=true;if(!b)return;
   const {page:p,cut:c,a,id,mode,theme}=b.dataset;
   if(mode||theme){if(mode)data.mode=mode;else data.theme=theme;save();return render()}
   if(p){page=p;armed=null;scrollTo(0,0)}
