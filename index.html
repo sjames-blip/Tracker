@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f5f0e6">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Sahod: Budget Tracker</title>
 <style>
 :root{color-scheme:light;--bg:#f5f0e6;--card:#fff;--ink:#14241c;--mute:#6d776f;--deep:#1d4332;--lime:#d3f56b;--red:#e85d36;--green:#1f8a4c;--line:#e8e2d5;--soft:#e9e3d6;--field:#fbf9f4;--btn:#1d4332;--btnink:#fff}
@@ -45,14 +44,8 @@ header{position:relative}.icon{width:46px;height:46px;border-radius:50%;backgrou
 .seg.top{width:220px;margin:-24px auto 0;position:relative;z-index:1;background:var(--card);box-shadow:0 4px 14px #0003}
 .seg.top+.hero{margin-top:-22px;padding-top:36px}
 .cm{width:auto;min-height:34px;padding:4px 12px;font-size:14px;border:0;border-radius:99px;background:#ffffff2e;color:#fff;color-scheme:dark}
-header.sky{margin:calc(-18px - env(safe-area-inset-top)) -16px 0;padding:calc(18px + env(safe-area-inset-top)) 16px 46px;border-radius:0 0 30px 30px;align-items:flex-start;color:var(--ink)}
-header.sky #menu{right:16px;top:calc(72px + env(safe-area-inset-top))}
-header.day{background:radial-gradient(circle at 70% calc(env(safe-area-inset-top) + 50px),#ffc93c 0 20px,#ffc93c40 21px 32px,transparent 33px),linear-gradient(var(--sky),var(--sky))}
-header.night{background:radial-gradient(circle at calc(70% + 10px) calc(env(safe-area-inset-top) + 40px),var(--sky) 0 18px,transparent 19px),radial-gradient(circle at 70% calc(env(safe-area-inset-top) + 48px),#f2c94c 0 21px,transparent 22px),radial-gradient(circle at 56% 75%,#fff 0 1.5px,transparent 2px),radial-gradient(circle at 48% 20%,#fff 0 1px,transparent 2px),radial-gradient(circle at 80% 70%,#fff 0 1.5px,transparent 2px),linear-gradient(var(--sky),var(--sky))}
+header.sky{align-items:flex-start;margin-bottom:28px}
 #hi b{font-size:24px;display:block}#hi[hidden]{display:none}
-body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--sky);z-index:4}
-header.sky{color:#fff}header.sky #menu{color:var(--ink)}
-header.day,header.night{background-color:var(--sky)}
 .due{font-size:15px;margin-top:4px}.due b{color:var(--red)}.due.done b{color:var(--green)}
 .note{font-size:12px;color:var(--mute);margin-top:4px;overflow-wrap:anywhere}
 </style>
@@ -93,7 +86,7 @@ function paint(){
   const base=rgb(dark?'#0b0c10':'#ffffff'),w=dark?.45:.85;
   const sky='#'+rgb(deep).map((x,i)=>Math.round(x*w+base[i]*(1-w)).toString(16).padStart(2,'0')).join('');
   root.setProperty('--sky',sky);
-  $('meta[name=theme-color]').content=sky;
+  $('meta[name=theme-color]').content=dark?'#08090c':light;
 }
 auto.onchange=()=>paint();
 const fill=x=>({theme:'Blue Noir',mode:'light',card:'Bubbles',salary:{},debts:[],history:[],savings:[],goal:0,...x});
