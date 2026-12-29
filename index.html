@@ -44,10 +44,10 @@ header{position:relative}.icon{width:46px;height:46px;border-radius:50%;backgrou
 .seg.top{width:220px;margin:-24px auto 0;position:relative;z-index:1;background:var(--card);box-shadow:0 4px 14px #0003}
 .seg.top+.hero{margin-top:-22px;padding-top:36px}
 .cm{width:auto;min-height:34px;padding:4px 12px;font-size:14px;border:0;border-radius:99px;background:#ffffff2e;color:#fff;color-scheme:dark}
-header.sky{margin:-18px -16px 0;padding:calc(18px + env(safe-area-inset-top)) 16px 46px;border-radius:0 0 30px 30px;align-items:flex-start}
-header.sky #menu{right:16px;top:calc(72px + env(safe-area-inset-top));color:var(--ink)}
-header.day{color:#10233f;background:radial-gradient(circle at 70% 55%,#ffd84d 0 22px,#ffe99a80 23px 34px,transparent 35px),radial-gradient(ellipse 50px 16px at 55% 75%,#fff 98%,transparent),linear-gradient(#8fd0ff,#e2f3ff)}
-header.night{color:#fff;background:radial-gradient(circle at calc(70% + 10px) 42%,#1a2149 0 19px,transparent 20px),radial-gradient(circle at 70% 52%,#f4efcf 0 22px,transparent 23px),radial-gradient(circle at 12% 80%,#fff 0 1.5px,transparent 2px),radial-gradient(circle at 45% 18%,#fff 0 1.5px,transparent 2px),radial-gradient(circle at 55% 70%,#fff 0 1px,transparent 2px),radial-gradient(circle at 88% 85%,#fff 0 1.5px,transparent 2px),linear-gradient(#131941,#3a4272)}
+header.sky{margin:calc(-18px - env(safe-area-inset-top)) -16px 0;padding:calc(18px + env(safe-area-inset-top)) 16px 46px;border-radius:0 0 30px 30px;align-items:flex-start;color:var(--ink)}
+header.sky #menu{right:16px;top:calc(72px + env(safe-area-inset-top))}
+header.day{background:radial-gradient(circle at 70% calc(env(safe-area-inset-top) + 50px),#ffc93c 0 20px,#ffc93c40 21px 32px,transparent 33px),linear-gradient(var(--sky) 65%,var(--bg))}
+header.night{background:radial-gradient(circle at calc(70% + 10px) calc(env(safe-area-inset-top) + 40px),var(--sky) 0 18px,transparent 19px),radial-gradient(circle at 70% calc(env(safe-area-inset-top) + 48px),#f2c94c 0 21px,transparent 22px),radial-gradient(circle at 56% 75%,var(--ink) 0 1.5px,transparent 2px),radial-gradient(circle at 48% 20%,var(--ink) 0 1px,transparent 2px),radial-gradient(circle at 80% 70%,var(--ink) 0 1.5px,transparent 2px),linear-gradient(var(--sky) 65%,var(--bg))}
 #hi b{font-size:24px;display:block}#hi[hidden]{display:none}
 </style>
 </head>
@@ -83,7 +83,11 @@ function paint(){
   const vars={cardart:p==='bubbles'?'radial-gradient(circle at 95% 10%,#ffffff22 0 80px,transparent 81px),radial-gradient(circle at 0 100%,#ffffff1c 0 90px,transparent 91px)':art(p,'#fff',big?.3:.2),cardsize:p==='bubbles'?'auto':big?'130px':'64px',cardrep:big||p==='bubbles'?'no-repeat':'repeat',cardpos:big?'right -10px center':'0 0'};
   Object.entries(vars).forEach(([k,x])=>root.setProperty('--'+k,x));
   root.colorScheme=dark?'dark':'light';
-  $('meta[name=theme-color]').content=dark?'#08090c':light;
+  const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+  const base=rgb(dark?'#0b0c10':'#ffffff'),w=dark?.45:.18;
+  const sky='#'+rgb(deep).map((x,i)=>Math.round(x*w+base[i]*(1-w)).toString(16).padStart(2,'0')).join('');
+  root.setProperty('--sky',sky);
+  $('meta[name=theme-color]').content=page==='home'?sky:dark?'#08090c':light;
 }
 auto.onchange=()=>paint();
 const fill=x=>({theme:'Blue Noir',mode:'light',card:'Bubbles',salary:{},debts:[],history:[],savings:[],goal:0,...x});
@@ -106,8 +110,12 @@ function stats(c){
 const hero=(label,value,pill,pct,items,right)=>`<div class="hero"><div class="row"><span class="m">${label}</span>${right||`<span class="pill">${pill}</span>`}</div><div class="big">${peso(value)}</div>${right?`<span class="pill">${pill}</span>`:''}<div class="bar"><i style="width:${Math.min(100,pct)}%"></i></div><div class="stats">${items.map(([k,v])=>`<div><div class="m">${k}</div>${peso(v)}</div>`).join('')}</div></div>`;
 const summary=(s,right)=>hero('Left after debts',s.left,s.left<0?'Over budget':s.pct+'% paid',s.pct,[['Salary',s.salary],['Paid',s.paid],['Unpaid',s.unpaid]],right);
 const seg=(top='')=>`<div class="seg ${top}">${[15,31].map(c=>`<button class="btn ${cut===c?'pri':''}" data-cut="${c}">${c===15?'15th':'31st'}</button>`).join('')}</div>`;
-const item=d=>`<div class="card"><div class="row"><div><b>${esc(d.name)}</b><div class="m ${!d.paid&&d.due<today()?'r':''}">${d.paid?'Paid '+d.paidOn:(d.due<today()?'Overdue ':'Due ')+d.due}</div></div><b class="${d.paid?'g':'r'}">${peso(d.amount)}</b></div>
-<input data-note="${d.id}" value="${esc(d.note)}" placeholder="Add a note" aria-label="Note" style="margin:10px 0">
+const nice=x=>x?new Date(x+'T00:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}):'';
+const item=d=>`<div class="card"><div class="row"><b>${esc(d.name)}</b><b class="${d.paid?'g':'r'}">${peso(d.amount)}</b></div>
+<div class="m ${!d.paid&&d.due<today()?'r':''}">Due: ${nice(d.due)}${!d.paid&&d.due<today()?' (Overdue)':''}</div>
+<div class="m" style="overflow-wrap:anywhere">Note: ${esc(d.note)}</div>
+${d.paid?`<div class="m g">Paid: ${nice(d.paidOn)}</div>`:''}
+<div style="height:12px"></div>
 <div class="row"><button class="btn ${d.paid?'':'pri'}" data-a="pay" data-id="${d.id}">${d.paid?'Mark unpaid':'Mark paid'}</button><span><button class="btn" data-a="edit" data-id="${d.id}">Edit</button> <button class="btn r" data-a="del" data-id="${d.id}">${armed===d.id?'Confirm':'Delete'}</button></span></div></div>`;
 const del=(id,a)=>`<button class="btn r" data-a="${a}" data-id="${id}">${armed===id?'Confirm':'Delete'}</button>`;
 
@@ -129,14 +137,14 @@ savings(){
   const total=sum(data.savings),g=data.goal,month=sum(data.savings.filter(x=>x.date.startsWith(mon())));
   return hero('Total savings',total,g?Math.round(total/g*100)+'% of goal':'No goal yet',g?total/g*100:0,[['This month',month],['Goal',g],['To go',Math.max(0,g-total)]])+
   `<button class="btn pri wide" data-a="newsave">+ Add savings</button><div class="card"><label style="margin:0 0 6px">Savings goal</label><input id="goal" type="number" inputmode="decimal" min="0" value="${g||''}" placeholder="₱0"></div><h2>Records</h2>`+
-  (data.savings.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<div class="card row"><div><b class="${x.amount<0?'r':'g'}">${peso(x.amount)}</b><div class="m">${esc(x.date)} ${esc(x.note)}</div></div>${del(x.id,'delsave')}</div>`).join('')||'<div class="card m">Add your first savings record.</div>');
+  (data.savings.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<div class="card row"><div><b class="${x.amount<0?'r':'g'}">${peso(x.amount)}</b><div class="m">${nice(x.date)} ${esc(x.note)}</div></div>${del(x.id,'delsave')}</div>`).join('')||'<div class="card m">Add your first savings record.</div>');
 },
 month(){
   return summary(stats())+[15,31].map(c=>{const s=stats(c),max=Math.max(s.salary,s.total,1);return `<div class="card"><b>${c===15?'15th':'31st'} cutoff</b>${[['Salary',s.salary,'var(--btn)'],['Debts',s.total,'var(--red)'],['Paid',s.paid,'var(--green)']].map(([k,v,col])=>`<div class="row m" style="margin-top:8px"><span>${k}</span><span>${peso(v)}</span></div><div class="bar" style="margin:4px 0"><i style="width:${v/max*100}%;background:${col}"></i></div>`).join('')}<div class="row"><span>Remaining</span><b class="${s.left<0?'r':''}">${peso(s.left)}</b></div></div>`}).join('');
 },
 more(){
   return `<div class="card"><b>Backup</b><div class="m">Download a backup regularly so you don’t lose your records.</div><button class="btn pri wide" data-a="export">Download backup</button><label>Restore from backup<input type="file" id="import" accept=".json,application/json"></label></div><h2>Payment history</h2>`+
-  (data.history.slice().reverse().map(h=>`<div class="card row"><div><b>${esc(h.name)}</b><div class="m">${esc(h.date)}</div></div><span class="${h.paid?'g':'r'}">${h.paid?'Paid':'Unpaid'} ${peso(+h.amount)}</span></div>`).join('')||'<div class="card m">No payments yet.</div>');
+  (data.history.slice().reverse().map(h=>`<div class="card row"><div><b>${esc(h.name)}</b><div class="m">${nice(h.date)}</div></div><span class="${h.paid?'g':'r'}">${h.paid?'Paid':'Unpaid'} ${peso(+h.amount)}</span></div>`).join('')||'<div class="card m">No payments yet.</div>');
 }};
 function form(){
   if(!sheet)return '';
