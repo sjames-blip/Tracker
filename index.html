@@ -40,10 +40,19 @@ header{position:relative}.icon{width:46px;height:46px;border-radius:50%;backgrou
 #menu .btn{display:block;width:100%;text-align:left;background:none}
 #menu[hidden]{display:none}h1[hidden]{display:none}
 .pals i.d{width:100%;height:42px;border-radius:12px}
+.hero{background-color:var(--deep);background-image:var(--cardart);background-size:var(--cardsize);background-repeat:var(--cardrep);background-position:var(--cardpos)}
+.seg.top{width:220px;margin:-24px auto 0;position:relative;z-index:1;background:var(--card);box-shadow:0 4px 14px #0003}
+.seg.top+.hero{margin-top:-22px;padding-top:36px}
+.cm{width:auto;min-height:34px;padding:4px 12px;font-size:14px;border:0;border-radius:99px;background:#ffffff2e;color:#fff;color-scheme:dark}
+header.sky{margin:-18px -16px 0;padding:calc(18px + env(safe-area-inset-top)) 16px 46px;border-radius:0 0 30px 30px;align-items:flex-start}
+header.sky #menu{right:16px;top:calc(72px + env(safe-area-inset-top));color:var(--ink)}
+header.day{color:#10233f;background:radial-gradient(circle at 70% 55%,#ffd84d 0 22px,#ffe99a80 23px 34px,transparent 35px),radial-gradient(ellipse 50px 16px at 55% 75%,#fff 98%,transparent),linear-gradient(#8fd0ff,#e2f3ff)}
+header.night{color:#fff;background:radial-gradient(circle at calc(70% + 10px) 42%,#1a2149 0 19px,transparent 20px),radial-gradient(circle at 70% 52%,#f4efcf 0 22px,transparent 23px),radial-gradient(circle at 12% 80%,#fff 0 1.5px,transparent 2px),radial-gradient(circle at 45% 18%,#fff 0 1.5px,transparent 2px),radial-gradient(circle at 55% 70%,#fff 0 1px,transparent 2px),radial-gradient(circle at 88% 85%,#fff 0 1.5px,transparent 2px),linear-gradient(#131941,#3a4272)}
+#hi b{font-size:24px;display:block}#hi[hidden]{display:none}
 </style>
 </head>
 <body>
-<main><header class="row"><h1 id="title"></h1><input type="month" id="month" aria-label="Month" style="width:auto"><button class="btn icon" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M10.5 2h3l.5 2.6 1.8.8 2.2-1.500 2.100 2.100-1.500 2.200.8 1.800 2.600.5v3l-2.600.5-.8 1.800 1.500 2.200-2.100 2.100-2.200-1.500-1.800.8-.5 2.600h-3l-.5-2.600-1.800-.8-2.200 1.500-2.100-2.100 1.500-2.200-.8-1.800-2.600-.5v-3l2.600-.5.8-1.800-1.500-2.200 2.100-2.100 2.200 1.500 1.800-.8z"/></svg></button><div id="menu" hidden><button class="btn" data-page="look">Appearance</button><button class="btn" data-page="more">History &amp; backup</button></div></header><div id="view"></div></main>
+<main><header class="row"><div id="hi"></div><h1 id="title"></h1><input type="month" id="month" aria-label="Month" style="width:auto"><button class="btn icon" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M10.5 2h3l.5 2.6 1.8.8 2.2-1.500 2.100 2.100-1.500 2.200.8 1.800 2.600.5v3l-2.600.5-.8 1.800 1.500 2.200-2.100 2.100-2.200-1.500-1.800.8-.5 2.600h-3l-.5-2.600-1.800-.8-2.200 1.500-2.100-2.100 1.500-2.200-.8-1.800-2.600-.5v-3l2.600-.5.8-1.800-1.500-2.200 2.100-2.100 2.200 1.500 1.800-.8z"/></svg></button><div id="menu" hidden><button class="btn" data-page="look">Appearance</button><button class="btn" data-page="more">History &amp; backup</button></div></header><div id="view"></div></main>
 <div id="sheet"></div>
 <nav></nav>
 <script>
@@ -57,7 +66,9 @@ const themes={'Blue Noir':['#0b1f4d','#7cb8ff','#f4f7ff'],Forest:['#1d4332','#d3
 Object.assign(themes,{Terracotta:['#8a4330','#ffd3a8','#faf0e6'],Honey:['#6b4a12','#ffd977','#fbf3df'],Peach:['#9a4f3f','#ffd9c2','#fdf1e9'],Sand:['#6d5a45','#f0dcb4','#f4ede1'],Cocoa:['#3e2a23','#e8b98f','#f5ebe3'],Olive:['#545a2c','#e6dd9a','#f4f1e1'],Clay:['#7d4b46','#f4c7b5','#f7ece8'],
 Hearts:['#a3365a','#ffc9d9','#fff0f4','heart'],Starry:['#1c2458','#ffe27a','#f3f4fc','star'],Blossom:['#8d4a68','#ffd1e3','#fdf2f6','flower'],Waves:['#0d4f73','#a8e8f5','#eef8fb','wave'],Dots:['#5a3e8c','#e3d2ff','#f7f3fd','dot'],Leaves:['#2f5236','#cfeaa0','#f2f6ea','leaf'],Paws:['#6a432d','#ffd9a8','#fbf1e7','paw'],Clouds:['#35679c','#ffffff','#eef5fc','cloud'],Sunny:['#9a4a0c','#ffd45c','#fff7e3','sun'],Checkers:['#2b4a3f','#d9f2a6','#f4f3e8','check']});
 const shapes={heart:'<path d="M30 40C10 28 18 14 30 24C42 14 50 28 30 40Z"/>',star:'<path d="M30 14l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z"/>',flower:'<circle cx="30" cy="30" r="4"/><circle cx="30" cy="19" r="6"/><circle cx="41" cy="30" r="6"/><circle cx="30" cy="41" r="6"/><circle cx="19" cy="30" r="6"/>',wave:'<path d="M0 30q15-14 30 0t30 0"/>',dot:'<circle cx="15" cy="15" r="4"/><circle cx="45" cy="45" r="4"/>',leaf:'<path d="M16 44C14 22 28 14 46 14C46 34 36 46 16 44ZM16 44L34 26"/>',paw:'<ellipse cx="30" cy="38" rx="9" ry="7"/><circle cx="18" cy="27" r="4"/><circle cx="26" cy="19" r="4"/><circle cx="36" cy="19" r="4"/><circle cx="43" cy="27" r="4"/>',cloud:'<path d="M18 38a8 8 0 010-16a11 11 0 0121-2a9 9 0 012 18z"/>',sun:'<circle cx="30" cy="30" r="8"/><path d="M30 12v6M30 42v6M12 30h6M42 30h6M17 17l4 4M39 39l4 4M43 17l-4 4M21 39l-4 4"/>',check:'<path d="M0 0h30v30H0zM30 30h30v30H30z"/>'};
-const art=(p,color,op)=>p?`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" fill="none" stroke="${color}" stroke-opacity="${op}" stroke-width="2">${shapes[p]}</svg>`)}")`:'none';
+const art=(p,color,op)=>p?`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60" fill="none" stroke="${color}" stroke-opacity="${op}" stroke-width="2">${shapes[p]}</svg>`)}")`:'none';
+shapes.bird='<path d="M8 34q12 2 16-6q2-12 14-12q8 0 10 8l8 2-8 4q0 18-20 18q-12 0-16-6l10-4z"/>';
+const cards={None:'',Bubbles:'bubbles',Bird:'bird',Hearts:'heart',Stars:'star',Flowers:'flower',Waves:'wave',Leaves:'leaf',Paws:'paw',Clouds:'cloud',Sunny:'sun',Dots:'dot'};
 const auto=matchMedia('(prefers-color-scheme: dark)');
 function paint(){
   const [deep,acc,light,pat]=themes[data.theme]||themes['Blue Noir'];
@@ -68,11 +79,14 @@ function paint(){
   const root=document.documentElement.style;
   Object.entries({...v,deep,lime:acc}).forEach(([k,x])=>root.setProperty('--'+k,x));
   document.body.style.backgroundImage=art(pat,dark?acc:deep,.16);
+  const p=cards[data.card]||'',big=p==='bird';
+  const vars={cardart:p==='bubbles'?'radial-gradient(circle at 95% 10%,#ffffff22 0 80px,transparent 81px),radial-gradient(circle at 0 100%,#ffffff1c 0 90px,transparent 91px)':art(p,'#fff',big?.3:.2),cardsize:p==='bubbles'?'auto':big?'130px':'64px',cardrep:big||p==='bubbles'?'no-repeat':'repeat',cardpos:big?'right -10px center':'0 0'};
+  Object.entries(vars).forEach(([k,x])=>root.setProperty('--'+k,x));
   root.colorScheme=dark?'dark':'light';
   $('meta[name=theme-color]').content=dark?'#08090c':light;
 }
 auto.onchange=()=>paint();
-const fill=x=>({theme:'Blue Noir',mode:'light',salary:{},debts:[],history:[],savings:[],goal:0,...x});
+const fill=x=>({theme:'Blue Noir',mode:'light',card:'Bubbles',salary:{},debts:[],history:[],savings:[],goal:0,...x});
 let data=fill(),db,page='home',cut=+today().slice(8)<=15?15:31,sheet=null,edit=null,armed=null;
 $('#month').value=today().slice(0,7);
 const mon=()=>$('#month').value;
@@ -89,9 +103,9 @@ function stats(c){
   const salary=(c?[c]:[15,31]).reduce((t,x)=>t+(data.salary[mon()+'-'+x]||0),0);
   return{salary,total,paid,unpaid:total-paid,left:salary-total,pct:total?Math.round(paid/total*100):0};
 }
-const hero=(label,value,pill,pct,items)=>`<div class="hero"><div class="row"><span class="m">${label}</span><span class="pill">${pill}</span></div><div class="big">${peso(value)}</div><div class="bar"><i style="width:${Math.min(100,pct)}%"></i></div><div class="stats">${items.map(([k,v])=>`<div><div class="m">${k}</div>${peso(v)}</div>`).join('')}</div></div>`;
-const summary=s=>hero('Left after debts',s.left,s.left<0?'Over budget':s.pct+'% paid',s.pct,[['Salary',s.salary],['Paid',s.paid],['Unpaid',s.unpaid]]);
-const seg=()=>`<div class="seg">${[15,31].map(c=>`<button class="btn ${cut===c?'pri':''}" data-cut="${c}">${c===15?'15th':'31st'} cutoff</button>`).join('')}</div>`;
+const hero=(label,value,pill,pct,items,right)=>`<div class="hero"><div class="row"><span class="m">${label}</span>${right||`<span class="pill">${pill}</span>`}</div><div class="big">${peso(value)}</div>${right?`<span class="pill">${pill}</span>`:''}<div class="bar"><i style="width:${Math.min(100,pct)}%"></i></div><div class="stats">${items.map(([k,v])=>`<div><div class="m">${k}</div>${peso(v)}</div>`).join('')}</div></div>`;
+const summary=(s,right)=>hero('Left after debts',s.left,s.left<0?'Over budget':s.pct+'% paid',s.pct,[['Salary',s.salary],['Paid',s.paid],['Unpaid',s.unpaid]],right);
+const seg=(top='')=>`<div class="seg ${top}">${[15,31].map(c=>`<button class="btn ${cut===c?'pri':''}" data-cut="${c}">${c===15?'15th':'31st'}</button>`).join('')}</div>`;
 const item=d=>`<div class="card"><div class="row"><div><b>${esc(d.name)}</b><div class="m ${!d.paid&&d.due<today()?'r':''}">${d.paid?'Paid '+d.paidOn:(d.due<today()?'Overdue ':'Due ')+d.due}</div></div><b class="${d.paid?'g':'r'}">${peso(d.amount)}</b></div>
 <input data-note="${d.id}" value="${esc(d.note)}" placeholder="Add a note" aria-label="Note" style="margin:10px 0">
 <div class="row"><button class="btn ${d.paid?'':'pri'}" data-a="pay" data-id="${d.id}">${d.paid?'Mark unpaid':'Mark paid'}</button><span><button class="btn" data-a="edit" data-id="${d.id}">Edit</button> <button class="btn r" data-a="del" data-id="${d.id}">${armed===d.id?'Confirm':'Delete'}</button></span></div></div>`;
@@ -100,12 +114,12 @@ const del=(id,a)=>`<button class="btn r" data-a="${a}" data-id="${id}">${armed==
 const views={
 look(){
   return hero('Live preview',8700,data.theme,65,[['Salary',15000],['Paid',4100],['Unpaid',2200]])+
-  `<h2>Mode</h2><div class="seg">${['light','dark','auto'].map(m=>`<button class="btn ${data.mode===m?'pri':''}" data-mode="${m}">${m[0].toUpperCase()+m.slice(1)}</button>`).join('')}</div>`+['Colors','With designs'].map((title,i)=>`<h2>${title}</h2><div class="pals">`+
+  `<h2>Mode</h2><div class="seg">${['light','dark','auto'].map(m=>`<button class="btn ${data.mode===m?'pri':''}" data-mode="${m}">${m[0].toUpperCase()+m.slice(1)}</button>`).join('')}</div><h2>Card design</h2><div class="pals">${Object.keys(cards).map(n=>`<button class="btn ${data.card===n?'sel':''}" data-card="${n}">${n}</button>`).join('')}</div>`+['Colors','With designs'].map((title,i)=>`<h2>${title}</h2><div class="pals">`+
   Object.entries(themes).filter(([n,c])=>!c[3]===!i).map(([n,c])=>`<button class="btn ${data.theme===n?'sel':''}" data-theme="${n}">${c[3]?`<i class="d" style='background:${c[2]} ${art(c[3],c[0],.6).replace(/"/g,'')} center/30px'></i>`:''}${c.slice(0,3).map(x=>`<i style="background:${x}"></i>`).join('')}<br>${n}</button>`).join('')+'</div>').join('');
 },
 home(){
   const s=stats(cut),due=list(cut).filter(d=>!d.paid);
-  return seg()+summary(s)+`<div class="card"><label style="margin:0 0 6px">Expected salary for this cutoff</label><input id="salary" type="number" inputmode="decimal" min="0" step="0.01" value="${data.salary[mon()+'-'+cut]??''}" placeholder="₱0"></div>
+  return seg('top')+summary(s,`<input type="month" class="cm" value="${mon()}" aria-label="Month">`)+`<div class="card"><label style="margin:0 0 6px">Expected salary for this cutoff</label><input id="salary" type="number" inputmode="decimal" min="0" step="0.01" value="${data.salary[mon()+'-'+cut]??''}" placeholder="₱0"></div>
   <div class="card row"><span>Total debts</span><b>${peso(s.total)}</b></div><h2>Upcoming payments</h2>${due.map(item).join('')||'<div class="card m">No unpaid debts for this cutoff.</div>'}`;
 },
 debts(){
@@ -134,7 +148,11 @@ function form(){
 }
 function render(){
   paint();
-  $('#month').hidden=page==='look';
+  $('#month').hidden=page==='look'||page==='home';
+  const h=new Date().getHours(),home=page==='home',day=h>=5&&h<18;
+  $('header').className='row'+(home?' sky '+(day?'day':'night'):'');
+  $('#hi').hidden=!home;
+  $('#hi').innerHTML=`<b>Hi, Steven 👋</b>${day?'☀️':'🌙'} Good ${h>=5&&h<12?'morning':day?'afternoon':'evening'}`;
   $('#title').hidden=page==='home';
   $('#menu').hidden=true;
   $('#title').textContent=page==='look'?'Appearance':page==='home'?'Your budget':pages[page][0];
@@ -146,7 +164,8 @@ document.onclick=e=>{
   const b=e.target.closest('button'),menu=$('#menu');
   if(b?.id==='gear'){menu.hidden=!menu.hidden;return}
   menu.hidden=true;if(!b)return;
-  const {page:p,cut:c,a,id,mode,theme}=b.dataset;
+  const {page:p,cut:c,a,id,mode,theme,card}=b.dataset;
+  if(card){data.card=card;save();return render()}
   if(mode||theme){if(mode)data.mode=mode;else data.theme=theme;save();return render()}
   if(p){page=p;armed=null;scrollTo(0,0)}
   else if(c)cut=+c;
@@ -183,7 +202,8 @@ document.onsubmit=e=>{
 };
 document.onchange=async e=>{
   const t=e.target;
-  if(t.id==='month'){t.value=t.value||today().slice(0,7);render()}
+  if(t.className==='cm'){$('#month').value=t.value||today().slice(0,7);render()}
+  else if(t.id==='month'){t.value=t.value||today().slice(0,7);render()}
   else if(t.id==='salary'){data.salary[mon()+'-'+cut]=Math.max(0,+t.value||0);save();render()}
   else if(t.id==='goal'){data.goal=Math.max(0,+t.value||0);save();render()}
   else if(t.dataset.note){data.debts.find(d=>d.id===t.dataset.note).note=t.value;save()}
@@ -196,6 +216,7 @@ document.onchange=async e=>{
   }
 };
 render();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 try{
   const q=indexedDB.open('sahod',1);
   q.onupgradeneeded=()=>q.result.createObjectStore('s');
