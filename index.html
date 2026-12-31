@@ -50,6 +50,18 @@ header.sky{align-items:flex-start;margin-bottom:28px}
 .note{font-size:12px;color:var(--mute);margin-top:4px;overflow-wrap:anywhere}
 .seg.top{width:176px;padding:3px;margin-top:-6px}.seg.top .btn{padding:5px 0}
 .seg.top+.hero{margin-top:-18px;padding-top:30px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.tile,.float{background-color:var(--deep);background-image:var(--cardart);background-repeat:no-repeat;color:#fff}
+.tile{border:0;border-radius:22px;padding:14px;text-align:left;font:inherit;min-width:0;overflow-wrap:anywhere}
+.tile b{display:block;font-size:19px;margin-top:10px}.tile small{color:#ffffffb8}
+.ic{display:inline-flex;width:30px;height:30px;border-radius:9px;background:#ffffff26;align-items:center;justify-content:center;margin-right:8px;vertical-align:middle;overflow:hidden;flex:none}.ic img{width:100%;height:100%;object-fit:cover}
+.card .ic{background:var(--soft)}
+#sheet .float{width:calc(100% - 24px);max-width:496px;margin:auto;border-radius:26px;padding:16px;max-height:80%;overflow:auto}
+.float .btn{background:#ffffff26;color:#fff;padding:8px 13px}.float small{color:#ffffffb8}
+.line{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid #ffffff2e}.line>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.check{width:30px;height:30px;flex:none;border-radius:9px;border:2px solid #fff;background:none;color:var(--deep);font-weight:800;padding:0}.check.on{background:#fff}
+.done-name{text-decoration:line-through;opacity:.65}
+.stat{background:none;border:0;padding:0;color:inherit;font:inherit;font-weight:700;text-align:left}
 </style>
 </head>
 <body>
@@ -90,8 +102,10 @@ function paint(){
   $('meta[name=theme-color]').content=dark?'#08090c':light;
 }
 auto.onchange=()=>paint();
-const fill=x=>({theme:'Blue Noir',mode:'light',card:'Bubbles',salary:{},debts:[],history:[],savings:[],goal:0,...x});
-let data=fill(),db,page='home',cut=+today().slice(8)<=15?15:31,sheet=null,edit=null,armed=null;
+const DEF=[['atome','Atome','💳'],['billease','Billease','🧾'],['shopee','Shopee','🛍️'],['lazada','Lazada','📦'],['homecredit','Home Credit','🏠'],['iphone','iPhone','📱']].map(([id,name,icon])=>({id,name,icon}));
+const ICONS=['💳','🧾','🛍️','📦','🏠','📱','🎵','🚗','🏍️','💡','💧','🌐','🏦','🎓','💻','👕','🍔','💊','👨‍👩‍👧','⭐'];
+const fill=x=>({groups:DEF.map(g=>({...g})),theme:'Blue Noir',mode:'light',card:'Bubbles',salary:{},debts:[],history:[],savings:[],goal:0,...x});
+let data=fill(),db,page='home',cut=+today().slice(8)<=15?15:31,sheet=null,edit=null,armed=null,gid=null,filter=0;
 $('#month').value=today().slice(0,7);
 const mon=()=>$('#month').value;
 function save(){
@@ -107,11 +121,14 @@ function stats(c){
   const salary=(c?[c]:[15,31]).reduce((t,x)=>t+(data.salary[mon()+'-'+x]||0),0);
   return{salary,total,paid,unpaid:total-paid,left:salary-total,pct:total?Math.round(paid/total*100):0};
 }
-const hero=(label,value,pill,pct,items,right)=>`<div class="hero"><div class="row"><span class="m">${label}</span>${right||`<span class="pill">${pill}</span>`}</div><div class="big">${peso(value)}</div>${right?`<span class="pill">${pill}</span>`:''}<div class="bar"><i style="width:${Math.min(100,pct)}%"></i></div><div class="stats">${items.map(([k,v])=>`<div><div class="m">${k}</div>${peso(v)}</div>`).join('')}</div></div>`;
-const summary=(s,right)=>hero('Left after debts',s.left,s.left<0?'Over budget':s.pct+'% paid',s.pct,[['Salary',s.salary],['Paid',s.paid],['Unpaid',s.unpaid]],right);
+const hero=(label,value,pill,pct,items,right)=>`<div class="hero"><div class="row"><span class="m">${label}</span>${right||`<span class="pill">${pill}</span>`}</div><div class="big">${peso(value)}</div>${right?`<span class="pill">${pill}</span>`:''}<div class="bar"><i style="width:${Math.min(100,pct)}%"></i></div><div class="stats">${items.map(([k,v])=>k==='Salary ✎'?`<button class="stat" data-a="salary"><div class="m">${k}</div>${peso(v)}</button>`:`<div><div class="m">${k}</div>${peso(v)}</div>`).join('')}</div></div>`;
+const summary=(s,right)=>hero('Left after debts',s.left,s.left<0?'Over budget':s.pct+'% paid',s.pct,[[right?'Salary ✎':'Salary',s.salary],['Paid',s.paid],['Unpaid',s.unpaid]],right);
 const seg=(top='')=>`<div class="seg ${top}">${[15,31].map(c=>`<button class="btn ${cut===c?'pri':''}" data-cut="${c}">${c===15?'15th':'31st'}</button>`).join('')}</div>`;
 const nice=x=>x?new Date(x+'T00:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}):'';
-const item=d=>`<div class="card"><div class="row"><b>${esc(d.name)}</b><b class="${d.paid?'g':'r'}">${peso(d.amount)}</b></div>
+const norm=t=>String(t).toLowerCase().replace(/[^a-z0-9]/g,'');
+const groupOf=d=>d.group==='other'?{id:'other',name:'Others',icon:'📌'}:(data.groups.find(g=>g.id===d.group)||data.groups.find(g=>norm(g.name)&&norm(d.name).includes(norm(g.name)))||{id:'other',name:'Others',icon:'📌'});
+const icon=g=>`<span class="ic">${g.icon.startsWith('data:image/')?`<img src="${esc(g.icon)}" alt="">`:esc(g.icon)}</span>`;
+const item=d=>`<div class="card"><div class="row"><b>${icon(groupOf(d))}${esc(d.name)}</b><b class="${d.paid?'g':'r'}">${peso(d.amount)}</b></div>
 <div class="due ${d.paid?'done':''}">Due: <b>${nice(d.due)}${!d.paid&&d.due<today()?' (Overdue)':''}</b></div>
 <div class="note">Note: ${esc(d.note)}</div>
 ${d.paid?`<div class="m g">Paid: ${nice(d.paidOn)}</div>`:''}
@@ -126,12 +143,16 @@ look(){
   Object.entries(themes).map(([n,c])=>`<button class="btn ${data.theme===n?'sel':''}" data-theme="${n}">${c.map(x=>`<i style="background:${x}"></i>`).join('')}<br>${n}</button>`).join('')+'</div>';
 },
 home(){
-  const s=stats(cut),due=list(cut).filter(d=>!d.paid);
-  return seg('top')+summary(s,`<input type="month" class="cm" value="${mon()}" aria-label="Month">`)+`<div class="card"><label style="margin:0 0 6px">Expected salary for this cutoff</label><input id="salary" type="number" inputmode="decimal" min="0" step="0.01" value="${data.salary[mon()+'-'+cut]??''}" placeholder="₱0"></div>
-  <div class="card row"><span>Total debts</span><b>${peso(s.total)}</b></div><h2>Upcoming payments</h2>${due.map(item).join('')||'<div class="card m">No unpaid debts for this cutoff.</div>'}`;
+  const s=stats(cut),l=list(cut),groups=[...data.groups];
+  if(list().some(d=>groupOf(d).id==='other'))groups.push({id:'other',name:'Others',icon:'📌'});
+  return seg('top')+summary(s,`<input type="month" class="cm" value="${mon()}" aria-label="Month">`)+`<div class="row"><h2>Debts</h2><h2>Total: ${peso(s.total)}</h2></div><div class="grid">`+groups.map(g=>{
+    const x=l.filter(d=>groupOf(d).id===g.id),n=x.filter(d=>d.paid).length;
+    return `<button class="tile" data-a="table" data-id="${esc(g.id)}">${icon(g)}${esc(g.name)}<b>${peso(sum(x)-sum(x.filter(d=>d.paid)))}</b><small>${x.length?n+' of '+x.length+' paid':'No debt yet'}</small></button>`}).join('')+`</div><button class="btn pri wide" data-a="newgroup">+ Add more</button>`;
 },
 debts(){
-  return seg()+`<button class="btn pri wide" data-a="new">+ Add debt</button><button class="btn wide" data-a="copy">Copy last month’s debts</button>`+(list(cut).map(item).join('')||'<div class="card m">No debts yet for this cutoff.</div>');
+  const all=list(filter||null),total=sum(all),unpaid=total-sum(all.filter(d=>d.paid));
+  return `<div class="seg">${[[0,'All'],[15,'15th'],[31,'31st']].map(([v,n])=>`<button class="btn ${filter===v?'pri':''}" data-filter="${v}">${n}</button>`).join('')}</div><div class="card row"><div><div class="m">Total this view</div><b>${peso(total)}</b></div><div><div class="m">To pay</div><b class="r">${peso(unpaid)}</b></div></div><button class="btn pri wide" data-a="new">+ Add debt</button><button class="btn wide" data-a="copy">Copy last month’s debts</button>`+
+  [15,31].filter(c=>!filter||filter===c).map(c=>{const x=list(c);return `<div class="row"><h2>${c===15?'15th':'31st'} salary</h2><b>${peso(sum(x))}</b></div>`+(x.map(item).join('')||'<div class="card m">No debts yet.</div>')}).join('');
 },
 savings(){
   const total=sum(data.savings),g=data.goal,month=sum(data.savings.filter(x=>x.date.startsWith(mon())));
@@ -148,11 +169,29 @@ more(){
 }};
 function form(){
   if(!sheet)return '';
-  const d=data.debts.find(x=>x.id===edit)||{cut,due:mon()+(cut===15?'-15':'-28')};
-  const amount=(v,l)=>`<label>${l}<input name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required value="${v??''}" placeholder="₱0"></label>`;
-  const body=sheet==='debt'?`<label>Debt name<input name="name" required value="${esc(d.name)}" placeholder="e.g. Credit card"></label>${amount(d.amount,'Amount')}<label>Due date<input name="due" type="date" required value="${d.due}"></label><label>Cutoff<select name="cut"><option value="15">15th</option><option value="31" ${d.cut===31?'selected':''}>31st</option></select></label><label>Note (optional)<input name="note" value="${esc(d.note)}"></label>`
-  :`<label>Type<select name="type"><option value="1">Deposit</option><option value="-1">Withdraw</option></select></label>${amount('','Amount')}<label>Date<input name="date" type="date" required value="${today()}"></label><label>Note (optional)<input name="note"></label>`;
-  return `<form><div class="row"><b>${sheet==='save'?'Add savings':edit?'Edit debt':'Add debt'}</b><button type="button" class="btn" data-a="close">Close</button></div>${body}<button class="btn pri wide">Save</button></form>`;
+  if(sheet==='table'){
+    const g=data.groups.find(x=>x.id===gid)||{id:'other',name:'Others',icon:'📌'},x=list().filter(d=>groupOf(d).id===g.id);
+    return `<div class="float"><div class="row"><b>${icon(g)}${esc(g.name)}</b><span>${g.id==='other'?'':'<button class="btn" data-a="editgroup">Edit</button> '}<button class="btn" data-a="close">✕</button></span></div><div class="row" style="margin:12px 0"><small>To pay this month</small><b>${peso(sum(x)-sum(x.filter(d=>d.paid)))}</b></div>`+
+    (x.map(d=>`<div class="line"><button class="check ${d.paid?'on':''}" data-a="pay" data-id="${d.id}" aria-label="Paid">${d.paid?'✓':''}</button><div><span class="${d.paid?'done-name':''}">${icon(g)}${esc(d.name)}</span><br><small>${nice(d.due)} · ${d.cut===15?'15th':'31st'}</small>${d.note?`<br><small>Note: ${esc(d.note)}</small>`:''}</div><b>${peso(d.amount)}</b><button class="btn" data-a="edit" data-id="${d.id}" aria-label="Edit">✎</button></div>`).join('')||'<div class="line"><small>No debts here yet.</small></div>')+`<button class="btn wide" data-a="new">+ Add debt</button></div>`;
+  }
+  const d=data.debts.find(x=>x.id===edit),g=data.groups.find(x=>x.id===(sheet==='group'?edit:gid));
+  const amount=(v,l,min='0.01')=>`<label>${l}<input name="amount" type="number" inputmode="decimal" min="${min}" step="0.01" required value="${v??''}" placeholder="₱0"></label>`;
+  let title,body;
+  if(sheet==='debt'){
+    const v=d||{cut,due:mon()+(cut===15?'-15':'-28'),name:g?.name},cur=d?groupOf(d).id:gid;
+    title=d?'Edit debt':'Add debt';
+    body=`<label>Card<select name="group">${[...data.groups,{id:'other',name:'Others'}].map(x=>`<option value="${esc(x.id)}" ${x.id===cur?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label><label>Debt name<input name="name" required value="${esc(v.name)}"></label>${amount(v.amount,'Amount')}<label>Due date<input name="due" type="date" required value="${v.due}"></label><label>Pay from salary<select name="cut"><option value="15">15th</option><option value="31" ${v.cut===31?'selected':''}>31st</option></select></label><label>Note (optional)<input name="note" value="${esc(v.note)}"></label>${d?'<button type="button" class="btn r wide" data-a="deldebt">Delete debt</button>':''}`;
+  }else if(sheet==='group'){
+    title=g?'Edit card':'Add card';
+    body=`<label>Name<input name="name" required value="${esc(g?.name)}"></label><label>Icon<select name="icon">${g?.icon.startsWith('data:')?'<option value="">Keep my photo</option>':''}${ICONS.map(i=>`<option ${g?.icon===i?'selected':''}>${i}</option>`).join('')}</select></label><label>Or use your own picture<input type="file" name="photo" accept="image/*"></label>${g?'<button type="button" class="btn r wide" data-a="delgroup">Delete card</button>':''}`;
+  }else if(sheet==='salary'){
+    title=(cut===15?'15th':'31st')+' salary';
+    body=amount(data.salary[mon()+'-'+cut],'Expected salary','0');
+  }else{
+    title='Add savings';
+    body=`<label>Type<select name="type"><option value="1">Deposit</option><option value="-1">Withdraw</option></select></label>${amount('','Amount')}<label>Date<input name="date" type="date" required value="${today()}"></label><label>Note (optional)<input name="note"></label>`;
+  }
+  return `<form><div class="row"><b>${title}</b><button type="button" class="btn" data-a="close">Close</button></div>${body}<button class="btn pri wide">Save</button></form>`;
 }
 function render(){
   paint();
@@ -166,13 +205,27 @@ function render(){
   $('#title').textContent=page==='look'?'Appearance':page==='home'?'Your budget':pages[page][0];
   $('nav').innerHTML=Object.entries(pages).filter(([k])=>k!=='more').map(([k,[n,p]])=>`<button data-page="${k}" class="${k===page?'on':''}"><svg viewBox="0 0 24 24"><path d="${p}"/></svg>${n}</button>`).join('');
   $('#view').innerHTML=views[page]();
+  if(sheet==='table')$('#sheet').innerHTML=form();
 }
 const open=(s,id=null)=>{sheet=s;edit=id;$('#sheet').innerHTML=form()};
 document.onclick=e=>{
   const b=e.target.closest('button'),menu=$('#menu');
   if(b?.id==='gear'){menu.hidden=!menu.hidden;return}
   menu.hidden=true;if(!b)return;
-  const {page:p,cut:c,a,id,mode,theme,card}=b.dataset;
+  const {page:p,cut:c,a,id,mode,theme,card,filter:f}=b.dataset;
+  if(f!==undefined){filter=+f;return render()}
+  if(p)gid=null;
+  if(a==='table'){gid=id;return open('table')}
+  if(a==='salary')return open('salary');
+  if(a==='newgroup'){gid=null;return open('group')}
+  if(a==='editgroup')return open('group',gid);
+  if(a==='close'){if(sheet!=='table'&&gid)return open('table');gid=null;return open(null)}
+  if(a==='deldebt'||a==='delgroup'){
+    if(!confirm(a==='deldebt'?'Delete this debt?':'Delete this card? Its debts will move to Others.'))return;
+    if(a==='deldebt')data.debts=data.debts.filter(x=>x.id!==edit);
+    else{data.debts.forEach(d=>{if(groupOf(d).id===edit)d.group='other'});data.groups=data.groups.filter(x=>x.id!==edit);gid=null}
+    save();open(gid?'table':null);return render();
+  }
   if(card){data.card=card;save();return render()}
   if(mode||theme){if(mode)data.mode=mode;else data.theme=theme;save();return render()}
   if(p){page=p;armed=null;scrollTo(0,0)}
@@ -194,19 +247,26 @@ document.onclick=e=>{
   }else return;
   render();
 };
-document.onsubmit=e=>{
+const shrink=file=>new Promise((ok,no)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const c=document.createElement('canvas'),m=Math.min(img.width,img.height);c.width=c.height=96;c.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,96,96);URL.revokeObjectURL(url);ok(c.toDataURL('image/png'))};img.onerror=no;img.src=url});
+document.onsubmit=async e=>{
   e.preventDefault();
-  const f=Object.fromEntries(new FormData(e.target));
+  const form=e.target,f=Object.fromEntries(new FormData(form));
   if(sheet==='save'){
     const amount=f.amount*f.type;
     if(sum(data.savings)+amount<0)return alert('You can’t withdraw more than your savings.');
     data.savings.push({id:uid(),amount,date:f.date,note:f.note});
+  }else if(sheet==='salary')data.salary[mon()+'-'+cut]=Math.max(0,+f.amount||0);
+  else if(sheet==='group'){
+    let photo='';
+    if(f.photo?.size)try{photo=await shrink(f.photo)}catch{return alert('That picture can’t be used.')}
+    const g=data.groups.find(x=>x.id===edit);
+    if(g){g.name=f.name;g.icon=photo||f.icon||g.icon}else data.groups.push({id:uid(),name:f.name,icon:photo||f.icon});
   }else{
-    const v={name:f.name,amount:+f.amount,due:f.due,cut:+f.cut,note:f.note},d=data.debts.find(x=>x.id===edit);
+    const v={group:f.group,name:f.name,amount:+f.amount,due:f.due,cut:+f.cut,note:f.note},d=data.debts.find(x=>x.id===edit);
     if(d)Object.assign(d,v);else data.debts.push({...v,id:uid(),month:mon(),paid:false,paidOn:''});
-    cut=v.cut;
+    cut=v.cut;if(gid)gid=v.group;
   }
-  save();open(null);render();
+  save();open(gid&&sheet==='debt'?'table':null);render();
 };
 document.onchange=async e=>{
   const t=e.target;
