@@ -66,6 +66,10 @@ header.sky{align-items:flex-start;margin-bottom:28px}
 .months{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}button.cm{font:inherit;font-size:14px;cursor:pointer}
 .tile{min-height:132px}.head{display:flex;align-items:center;font-weight:700}.tile .ic{width:40px;height:40px;border-radius:12px}
 .check{color:#14181f}
+.tile,.float{color:var(--fg)}.tile small,.float small{color:var(--fg);opacity:.75}
+.tile .ic{background:transparent;border-radius:6px}
+.float .btn{background:#8883;color:var(--fg)}.line{border-color:#8885}
+.check{border-color:var(--fg)}.check.on{background:var(--fg);color:var(--c)}
 </style>
 </head>
 <body>
@@ -108,7 +112,9 @@ function paint(){
 auto.onchange=()=>paint();
 const DEF=[['atome','Atome','💳'],['billease','Billease','🧾'],['shopee','Shopee','🛍️'],['lazada','Lazada','📦'],['homecredit','Home Credit','🏠'],['iphone','iPhone','📱']].map(([id,name,icon])=>({id,name,icon}));
 const COLORS={atome:'#8a7a00',billease:'#1d4ed8',shopee:'#d94f30',lazada:'#2a1b7a',homecredit:'#c8102e',iphone:'#2b2b2f',other:'#59606b'};
-const colorOf=g=>{const h=/^#[0-9a-f]{6}$/i.test(g.color)?g.color:COLORS[g.id]||'#1d4332',c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),l=(.3*c[0]+.6*c[1]+.1*c[2])/255,k=l>.55?.55/l:1;return '#'+c.map(x=>Math.round(x*k).toString(16).padStart(2,'0')).join('')};
+const colorOf=g=>/^#[0-9a-f]{6}$/i.test(g.color)?g.color:COLORS[g.id]||'#1d4332';
+const fgOf=g=>{const h=colorOf(g),[r,a,b]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));return(.3*r+.6*a+.1*b)/255>.6?'#14181f':'#ffffff'};
+const skin=g=>`--c:${colorOf(g)};--fg:${fgOf(g)}`;
 const fill=x=>({groups:DEF.map(g=>({...g})),theme:'Blue Noir',mode:'light',card:'Bubbles',salary:{},debts:[],history:[],savings:[],goal:0,...x});
 let data=fill(),db,page='home',cut=+today().slice(8)<=15?15:31,sheet=null,edit=null,armed=null,gid=null,filter=0;
 $('#month').value=today().slice(0,7);
@@ -152,7 +158,7 @@ home(){
   if(list().some(d=>groupOf(d).id==='other'))groups.push({id:'other',name:'Others',icon:'📌'});
   return seg('top')+summary(s,`<button class="cm" data-a="pick">${monthName(mon())} ▾</button>`)+`<div class="row"><h2>Debts</h2><h2>Total: ${peso(s.total)}</h2></div><div class="grid">`+groups.map(g=>{
     const x=l.filter(d=>groupOf(d).id===g.id),n=x.filter(d=>d.paid).length;
-    return `<button class="tile" style="--c:${colorOf(g)}" data-a="table" data-id="${esc(g.id)}"><span class="head">${icon(g)}<span>${esc(g.name)}</span></span><b>${peso(sum(x)-sum(x.filter(d=>d.paid)))}</b><small>${x.length?n+' of '+x.length+' paid':'No debt yet'}</small></button>`}).join('')+`</div><button class="btn pri wide" data-a="newgroup">+ Add more</button>`;
+    return `<button class="tile" style="${skin(g)}" data-a="table" data-id="${esc(g.id)}"><span class="head">${icon(g)}<span>${esc(g.name)}</span></span><b>${peso(sum(x)-sum(x.filter(d=>d.paid)))}</b><small>${x.length?n+' of '+x.length+' paid':'No debt yet'}</small></button>`}).join('')+`</div><button class="btn pri wide" data-a="newgroup">+ Add more</button>`;
 },
 debts(){
   const all=list(filter||null),total=sum(all),unpaid=total-sum(all.filter(d=>d.paid));
@@ -182,7 +188,7 @@ function form(){
   }
   if(sheet==='table'){
     const g=data.groups.find(x=>x.id===gid)||{id:'other',name:'Others',icon:'📌'},x=list().filter(d=>groupOf(d).id===g.id);
-    return `<div class="float" style="--c:${colorOf(g)}"><div class="row"><b>${icon(g)}${esc(g.name)}</b><span>${g.id==='other'?'':'<button class="btn" data-a="editgroup">Edit</button> '}<button class="btn" data-a="close">✕</button></span></div><div class="row" style="margin:12px 0"><small>To pay this month</small><b>${peso(sum(x)-sum(x.filter(d=>d.paid)))}</b></div>`+
+    return `<div class="float" style="${skin(g)}"><div class="row"><b>${icon(g)}${esc(g.name)}</b><span>${g.id==='other'?'':'<button class="btn" data-a="editgroup">Edit</button> '}<button class="btn" data-a="close">✕</button></span></div><div class="row" style="margin:12px 0"><small>To pay this month</small><b>${peso(sum(x)-sum(x.filter(d=>d.paid)))}</b></div>`+
     (x.map(d=>`<div class="line"><button class="check ${d.paid?'on':''}" data-a="pay" data-id="${d.id}" aria-label="Paid">${d.paid?'✓':''}</button><div><span class="${d.paid?'done-name':''}">${icon(g)}${esc(d.name)}</span><br><small>${nice(d.due)} · ${d.cut===15?'15th':'31st'}</small>${d.note?`<br><small>Note: ${esc(d.note)}</small>`:''}</div><b>${peso(d.amount)}</b><button class="btn" data-a="edit" data-id="${d.id}" aria-label="Edit">✎</button></div>`).join('')||'<div class="line"><small>No debts here yet.</small></div>')+`<button class="btn wide" data-a="new">+ Add debt</button></div>`;
   }
   const d=data.debts.find(x=>x.id===edit),g=data.groups.find(x=>x.id===(sheet==='group'?edit:gid));
@@ -266,7 +272,8 @@ document.onclick=e=>{
 const shrink=file=>new Promise((ok,no)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const c=document.createElement('canvas'),m=Math.min(img.width,img.height);c.width=c.height=96;c.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,96,96);URL.revokeObjectURL(url);const p=c.getContext('2d').getImageData(0,0,96,96).data,bins={};
 for(let i=0;i<p.length;i+=16){if(p[i+3]<200||Math.min(p[i],p[i+1],p[i+2])>232)continue;const rgb=[p[i],p[i+1],p[i+2]],sat=Math.max(...rgb)-Math.min(...rgb),key=rgb.map(v=>v>>5).join();const b=bins[key]??={w:0,n:0,t:[0,0,0]};b.w+=1+sat/16;b.n++;rgb.forEach((v,j)=>b.t[j]+=v)}
 const top=Object.values(bins).sort((a,b)=>b.w-a.w)[0];
-ok({url:c.toDataURL('image/png'),color:top?'#'+top.t.map(v=>Math.round(v/top.n).toString(16).padStart(2,'0')).join(''):''})};img.onerror=no;img.src=url});
+const e=c.getContext('2d').getImageData(48,4,1,1).data,edge=e[3]>250&&Math.min(e[0],e[1],e[2])<=232?'#'+[...e.slice(0,3)].map(v=>v.toString(16).padStart(2,'0')).join(''):'';
+ok({url:c.toDataURL('image/png'),color:edge||(top?'#'+top.t.map(v=>Math.round(v/top.n).toString(16).padStart(2,'0')).join(''):'')})};img.onerror=no;img.src=url});
 document.onsubmit=async e=>{
   e.preventDefault();
   if(sheet==='month')return;
