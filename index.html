@@ -62,6 +62,9 @@ header.sky{align-items:flex-start;margin-bottom:28px}
 .check{width:30px;height:30px;flex:none;border-radius:9px;border:2px solid #fff;background:none;color:var(--deep);font-weight:800;padding:0}.check.on{background:#fff}
 .done-name{text-decoration:line-through;opacity:.65}
 .stat{background:none;border:0;padding:0;color:inherit;font:inherit;font-weight:700;text-align:left}
+.tile,.float{background-color:var(--c);background-image:radial-gradient(circle at 100% 0,#ffffff24 0 55px,transparent 56px),radial-gradient(circle at 0 100%,#00000022 0 50px,transparent 51px)}
+.tile{min-height:132px}.head{display:flex;align-items:center;font-weight:700}.tile .ic{width:40px;height:40px;border-radius:12px}
+.check{color:#14181f}
 </style>
 </head>
 <body>
@@ -103,7 +106,8 @@ function paint(){
 }
 auto.onchange=()=>paint();
 const DEF=[['atome','Atome','💳'],['billease','Billease','🧾'],['shopee','Shopee','🛍️'],['lazada','Lazada','📦'],['homecredit','Home Credit','🏠'],['iphone','iPhone','📱']].map(([id,name,icon])=>({id,name,icon}));
-const ICONS=['💳','🧾','🛍️','📦','🏠','📱','🎵','🚗','🏍️','💡','💧','🌐','🏦','🎓','💻','👕','🍔','💊','👨‍👩‍👧','⭐'];
+const COLORS={atome:'#8a7a00',billease:'#1d4ed8',shopee:'#d94f30',lazada:'#2a1b7a',homecredit:'#c8102e',iphone:'#2b2b2f',other:'#59606b'};
+const colorOf=g=>{const h=/^#[0-9a-f]{6}$/i.test(g.color)?g.color:COLORS[g.id]||'#1d4332',c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),l=(.3*c[0]+.6*c[1]+.1*c[2])/255,k=l>.55?.55/l:1;return '#'+c.map(x=>Math.round(x*k).toString(16).padStart(2,'0')).join('')};
 const fill=x=>({groups:DEF.map(g=>({...g})),theme:'Blue Noir',mode:'light',card:'Bubbles',salary:{},debts:[],history:[],savings:[],goal:0,...x});
 let data=fill(),db,page='home',cut=+today().slice(8)<=15?15:31,sheet=null,edit=null,armed=null,gid=null,filter=0;
 $('#month').value=today().slice(0,7);
@@ -127,7 +131,7 @@ const seg=(top='')=>`<div class="seg ${top}">${[15,31].map(c=>`<button class="bt
 const nice=x=>x?new Date(x+'T00:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}):'';
 const norm=t=>String(t).toLowerCase().replace(/[^a-z0-9]/g,'');
 const groupOf=d=>d.group==='other'?{id:'other',name:'Others',icon:'📌'}:(data.groups.find(g=>g.id===d.group)||data.groups.find(g=>norm(g.name)&&norm(d.name).includes(norm(g.name)))||{id:'other',name:'Others',icon:'📌'});
-const icon=g=>`<span class="ic">${g.icon.startsWith('data:image/')?`<img src="${esc(g.icon)}" alt="">`:esc(g.icon)}</span>`;
+const icon=g=>g.icon.startsWith('data:image/')?`<span class="ic"><img src="${esc(g.icon)}" alt=""></span>`:`<span class="ic" style="background:${colorOf(g)};color:#fff;font-weight:800;border:1px solid #fff6">${esc(g.name.charAt(0).toUpperCase())}</span>`;
 const item=d=>`<div class="card"><div class="row"><b>${icon(groupOf(d))}${esc(d.name)}</b><b class="${d.paid?'g':'r'}">${peso(d.amount)}</b></div>
 <div class="due ${d.paid?'done':''}">Due: <b>${nice(d.due)}${!d.paid&&d.due<today()?' (Overdue)':''}</b></div>
 <div class="note">Note: ${esc(d.note)}</div>
@@ -147,7 +151,7 @@ home(){
   if(list().some(d=>groupOf(d).id==='other'))groups.push({id:'other',name:'Others',icon:'📌'});
   return seg('top')+summary(s,`<input type="month" class="cm" value="${mon()}" aria-label="Month">`)+`<div class="row"><h2>Debts</h2><h2>Total: ${peso(s.total)}</h2></div><div class="grid">`+groups.map(g=>{
     const x=l.filter(d=>groupOf(d).id===g.id),n=x.filter(d=>d.paid).length;
-    return `<button class="tile" data-a="table" data-id="${esc(g.id)}">${icon(g)}${esc(g.name)}<b>${peso(sum(x)-sum(x.filter(d=>d.paid)))}</b><small>${x.length?n+' of '+x.length+' paid':'No debt yet'}</small></button>`}).join('')+`</div><button class="btn pri wide" data-a="newgroup">+ Add more</button>`;
+    return `<button class="tile" style="--c:${colorOf(g)}" data-a="table" data-id="${esc(g.id)}"><span class="head">${icon(g)}<span>${esc(g.name)}</span></span><b>${peso(sum(x)-sum(x.filter(d=>d.paid)))}</b><small>${x.length?n+' of '+x.length+' paid':'No debt yet'}</small></button>`}).join('')+`</div><button class="btn pri wide" data-a="newgroup">+ Add more</button>`;
 },
 debts(){
   const all=list(filter||null),total=sum(all),unpaid=total-sum(all.filter(d=>d.paid));
@@ -171,7 +175,7 @@ function form(){
   if(!sheet)return '';
   if(sheet==='table'){
     const g=data.groups.find(x=>x.id===gid)||{id:'other',name:'Others',icon:'📌'},x=list().filter(d=>groupOf(d).id===g.id);
-    return `<div class="float"><div class="row"><b>${icon(g)}${esc(g.name)}</b><span>${g.id==='other'?'':'<button class="btn" data-a="editgroup">Edit</button> '}<button class="btn" data-a="close">✕</button></span></div><div class="row" style="margin:12px 0"><small>To pay this month</small><b>${peso(sum(x)-sum(x.filter(d=>d.paid)))}</b></div>`+
+    return `<div class="float" style="--c:${colorOf(g)}"><div class="row"><b>${icon(g)}${esc(g.name)}</b><span>${g.id==='other'?'':'<button class="btn" data-a="editgroup">Edit</button> '}<button class="btn" data-a="close">✕</button></span></div><div class="row" style="margin:12px 0"><small>To pay this month</small><b>${peso(sum(x)-sum(x.filter(d=>d.paid)))}</b></div>`+
     (x.map(d=>`<div class="line"><button class="check ${d.paid?'on':''}" data-a="pay" data-id="${d.id}" aria-label="Paid">${d.paid?'✓':''}</button><div><span class="${d.paid?'done-name':''}">${icon(g)}${esc(d.name)}</span><br><small>${nice(d.due)} · ${d.cut===15?'15th':'31st'}</small>${d.note?`<br><small>Note: ${esc(d.note)}</small>`:''}</div><b>${peso(d.amount)}</b><button class="btn" data-a="edit" data-id="${d.id}" aria-label="Edit">✎</button></div>`).join('')||'<div class="line"><small>No debts here yet.</small></div>')+`<button class="btn wide" data-a="new">+ Add debt</button></div>`;
   }
   const d=data.debts.find(x=>x.id===edit),g=data.groups.find(x=>x.id===(sheet==='group'?edit:gid));
@@ -183,7 +187,7 @@ function form(){
     body=`<label>Card<select name="group">${[...data.groups,{id:'other',name:'Others'}].map(x=>`<option value="${esc(x.id)}" ${x.id===cur?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label><label>Debt name<input name="name" required value="${esc(v.name)}"></label>${amount(v.amount,'Amount')}<label>Due date<input name="due" type="date" required value="${v.due}"></label><label>Pay from salary<select name="cut"><option value="15">15th</option><option value="31" ${v.cut===31?'selected':''}>31st</option></select></label><label>Note (optional)<input name="note" value="${esc(v.note)}"></label>${d?'<button type="button" class="btn r wide" data-a="deldebt">Delete debt</button>':''}`;
   }else if(sheet==='group'){
     title=g?'Edit card':'Add card';
-    body=`<label>Name<input name="name" required value="${esc(g?.name)}"></label><label>Icon<select name="icon">${g?.icon.startsWith('data:')?'<option value="">Keep my photo</option>':''}${ICONS.map(i=>`<option ${g?.icon===i?'selected':''}>${i}</option>`).join('')}</select></label><label>Or use your own picture<input type="file" name="photo" accept="image/*"></label>${g?'<button type="button" class="btn r wide" data-a="delgroup">Delete card</button>':''}`;
+    body=`<label>Name<input name="name" required value="${esc(g?.name)}"></label><label>Icon photo<input type="file" name="photo" accept="image/*"></label><label>Card color (a new photo sets it automatically)<input type="color" name="color" value="${colorOf(g||{id:''})}" data-old="${colorOf(g||{id:''})}"></label>${g?'<button type="button" class="btn r wide" data-a="delgroup">Delete card</button>':''}`;
   }else if(sheet==='salary'){
     title=(cut===15?'15th':'31st')+' salary';
     body=amount(data.salary[mon()+'-'+cut],'Expected salary','0');
@@ -247,7 +251,10 @@ document.onclick=e=>{
   }else return;
   render();
 };
-const shrink=file=>new Promise((ok,no)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const c=document.createElement('canvas'),m=Math.min(img.width,img.height);c.width=c.height=96;c.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,96,96);URL.revokeObjectURL(url);ok(c.toDataURL('image/png'))};img.onerror=no;img.src=url});
+const shrink=file=>new Promise((ok,no)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const c=document.createElement('canvas'),m=Math.min(img.width,img.height);c.width=c.height=96;c.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,96,96);URL.revokeObjectURL(url);const p=c.getContext('2d').getImageData(0,0,96,96).data,bins={};
+for(let i=0;i<p.length;i+=16){if(p[i+3]<200)continue;const rgb=[p[i],p[i+1],p[i+2]],sat=Math.max(...rgb)-Math.min(...rgb),key=rgb.map(v=>v>>5).join();const b=bins[key]??={w:0,n:0,t:[0,0,0]};b.w+=1+sat/16;b.n++;rgb.forEach((v,j)=>b.t[j]+=v)}
+const top=Object.values(bins).sort((a,b)=>b.w-a.w)[0];
+ok({url:c.toDataURL('image/png'),color:top?'#'+top.t.map(v=>Math.round(v/top.n).toString(16).padStart(2,'0')).join(''):''})};img.onerror=no;img.src=url});
 document.onsubmit=async e=>{
   e.preventDefault();
   const form=e.target,f=Object.fromEntries(new FormData(form));
@@ -257,10 +264,11 @@ document.onsubmit=async e=>{
     data.savings.push({id:uid(),amount,date:f.date,note:f.note});
   }else if(sheet==='salary')data.salary[mon()+'-'+cut]=Math.max(0,+f.amount||0);
   else if(sheet==='group'){
-    let photo='';
-    if(f.photo?.size)try{photo=await shrink(f.photo)}catch{return alert('That picture can’t be used.')}
-    const g=data.groups.find(x=>x.id===edit);
-    if(g){g.name=f.name;g.icon=photo||f.icon||g.icon}else data.groups.push({id:uid(),name:f.name,icon:photo||f.icon});
+    let pic;
+    if(f.photo?.size)try{pic=await shrink(f.photo)}catch{return alert('That picture can’t be used.')}
+    const g=data.groups.find(x=>x.id===edit),picked=f.color!==form.querySelector('[name=color]').dataset.old?f.color:'';
+    const color=picked||pic?.color||g?.color||'';
+    if(g){g.name=f.name;g.icon=pic?.url||g.icon;g.color=color}else data.groups.push({id:uid(),name:f.name,icon:pic?.url||'',color:color||f.color});
   }else{
     const v={group:f.group,name:f.name,amount:+f.amount,due:f.due,cut:+f.cut,note:f.note},d=data.debts.find(x=>x.id===edit);
     if(d)Object.assign(d,v);else data.debts.push({...v,id:uid(),month:mon(),paid:false,paidOn:''});
