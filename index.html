@@ -70,6 +70,11 @@ header.sky{align-items:flex-start;margin-bottom:28px}
 .tile .ic{background:transparent;border-radius:6px}
 .float .btn{background:#8883;color:var(--fg)}.line{border-color:#8885}
 .check{border-color:var(--fg)}.check.on{background:var(--fg);color:var(--c)}
+.stats.four{grid-template-columns:1fr 1fr;row-gap:12px}
+.row:has(>.sortbtn){position:relative;margin-top:16px}.row:has(>.sortbtn) h2{margin:0}
+.sortbtn{background:none;border:0;padding:8px;color:var(--btn)}.sortbtn svg{display:block;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#sortmenu{position:absolute;right:0;top:44px;z-index:1;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:6px;box-shadow:0 10px 30px #0004}
+#sortmenu[hidden]{display:none}#sortmenu .btn{display:block;width:100%;text-align:left;background:none}
 </style>
 </head>
 <body>
@@ -132,8 +137,8 @@ function stats(c){
   const salary=(c?[c]:[15,31]).reduce((t,x)=>t+(data.salary[mon()+'-'+x]||0),0);
   return{salary,total,paid,unpaid:total-paid,left:salary-total,pct:total?Math.round(paid/total*100):0};
 }
-const hero=(label,value,pill,pct,items,right)=>`<div class="hero"><div class="row"><span class="m">${label}</span>${right||`<span class="pill">${pill}</span>`}</div><div class="big">${peso(value)}</div>${right?`<span class="pill">${pill}</span>`:''}<div class="bar"><i style="width:${Math.min(100,pct)}%"></i></div><div class="stats">${items.map(([k,v])=>k==='Salary ✎'?`<button class="stat" data-a="salary"><div class="m">${k}</div>${peso(v)}</button>`:`<div><div class="m">${k}</div>${peso(v)}</div>`).join('')}</div></div>`;
-const summary=(s,right)=>hero('Left after debts',s.left,s.left<0?'Over budget':s.pct+'% paid',s.pct,[[right?'Salary ✎':'Salary',s.salary],['Paid',s.paid],['Unpaid',s.unpaid]],right);
+const hero=(label,value,pill,pct,items,right)=>`<div class="hero"><div class="row"><span class="m">${label}</span>${right||`<span class="pill">${pill}</span>`}</div><div class="big">${peso(value)}</div>${right?`<span class="pill">${pill}</span>`:''}<div class="bar"><i style="width:${Math.min(100,pct)}%"></i></div><div class="stats ${items.length===4?'four':''}">${items.map(([k,v])=>k==='Salary ✎'?`<button class="stat" data-a="salary"><div class="m">${k}</div>${peso(v)}</button>`:`<div><div class="m">${k}</div>${peso(v)}</div>`).join('')}</div></div>`;
+const summary=(s,right)=>hero('Left after debts',s.left,s.left<0?'Over budget':s.pct+'% paid',s.pct,[[right?'Salary ✎':'Salary',s.salary],['Paid',s.paid],['Unpaid',s.unpaid],...(right?[['Total debts',s.total]]:[])],right);
 const seg=(top='')=>`<div class="seg ${top}">${[15,31].map(c=>`<button class="btn ${cut===c?'pri':''}" data-cut="${c}">${c===15?'15th':'31st'}</button>`).join('')}</div>`;
 const nice=x=>x?new Date(x+'T00:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}):'';
 const norm=t=>String(t).toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -156,7 +161,9 @@ look(){
 home(){
   const s=stats(cut),l=list(cut),groups=[...data.groups];
   if(list().some(d=>groupOf(d).id==='other'))groups.push({id:'other',name:'Others',icon:'📌'});
-  return seg('top')+summary(s,`<button class="cm" data-a="pick">${monthName(mon())} ▾</button>`)+`<div class="row"><h2>Debts</h2><h2>Total: ${peso(s.total)}</h2></div><div class="grid">`+groups.map(g=>{
+  const owe=g=>l.filter(d=>groupOf(d).id===g.id&&!d.paid).reduce((t,d)=>t+d.amount,0);
+  if(data.sort)groups.sort((a,b)=>data.sort==='az'?a.name.localeCompare(b.name):data.sort==='high'?owe(b)-owe(a):owe(a)-owe(b));
+  return seg('top')+summary(s,`<button class="cm" data-a="pick">${monthName(mon())} ▾</button>`)+`<div class="row"><h2>Debts</h2><button class="sortbtn" data-a="sortmenu" aria-label="Sort cards"><svg viewBox="0 0 24 24"><path d="M8 19V5M4 9l4-4 4 4M16 5v14M12 15l4 4 4-4"/></svg></button><div id="sortmenu" hidden>${[['high','Highest debt first'],['low','Lowest debt first'],['az','Alphabetical (A–Z)']].map(([k,n])=>`<button class="btn" data-sort="${k}">${data.sort===k?'✓ ':''}${n}</button>`).join('')}</div></div><div class="grid">`+groups.map(g=>{
     const x=l.filter(d=>groupOf(d).id===g.id),n=x.filter(d=>d.paid).length;
     return `<button class="tile" style="${skin(g)}" data-a="table" data-id="${esc(g.id)}"><span class="head">${icon(g)}<span>${esc(g.name)}</span></span><b>${peso(sum(x)-sum(x.filter(d=>d.paid)))}</b><small>${x.length?n+' of '+x.length+' paid':'No debt yet'}</small></button>`}).join('')+`</div><button class="btn pri wide" data-a="newgroup">+ Add more</button>`;
 },
@@ -230,7 +237,11 @@ document.onclick=e=>{
   const b=e.target.closest('button'),menu=$('#menu');
   if(b?.id==='gear'){menu.hidden=!menu.hidden;return}
   menu.hidden=true;if(!b)return;
-  const {page:p,cut:c,a,id,mode,theme,card,filter:f}=b.dataset;
+  const {page:p,cut:c,a,id,mode,theme,card,filter:f,sort}=b.dataset;
+  const sm=$('#sortmenu');
+  if(a==='sortmenu'){sm.hidden=!sm.hidden;return}
+  if(sm)sm.hidden=true;
+  if(sort){data.sort=sort;save();return render()}
   if(f!==undefined){filter=+f;return render()}
   if(p)gid=null;
   if(a==='pick'){gid=null;pick=mon();return open('month')}
