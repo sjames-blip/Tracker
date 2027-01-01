@@ -75,11 +75,19 @@ header.sky{align-items:flex-start;margin-bottom:28px}
 .sortbtn{background:none;border:0;padding:8px;color:var(--btn)}.sortbtn svg{display:block;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #sortmenu{position:absolute;right:0;top:44px;z-index:1;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:6px;box-shadow:0 10px 30px #0004}
 #sortmenu[hidden]{display:none}#sortmenu .btn{display:block;width:100%;text-align:left;background:none}
+.icon svg{stroke-linecap:round}#chatbtn{margin-left:auto}#gear{margin-left:0}#mbtn:not([hidden])~#chatbtn{margin-left:0}
+#chat{position:fixed;left:12px;right:12px;max-width:496px;margin:auto;top:calc(env(safe-area-inset-top) + 64px);height:52vh;height:52dvh;z-index:6;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:24px;box-shadow:0 14px 44px #0006;overflow:hidden}
+#chat[hidden]{display:none}#chat header{padding:10px 14px;background:var(--deep);color:#fff}#chat header .btn{background:#ffffff2e;color:#fff;padding:6px 12px;font-size:13px}
+#msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.bub{max-width:85%;padding:10px 13px;border-radius:18px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.bub.me{align-self:flex-end;background:var(--btn);color:var(--btnink);border-bottom-right-radius:5px}.bub.ai{align-self:flex-start;background:var(--soft);border-bottom-left-radius:5px}
+#chat form{display:flex;gap:8px;padding:10px}#chat form .btn{flex:none}
 </style>
 </head>
 <body>
-<main><header class="row"><div id="hi"></div><h1 id="title"></h1><input type="hidden" id="month"><button class="btn" id="mbtn" data-a="pick" style="margin-left:auto;background:var(--card)"></button><button class="btn icon" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M10.5 2h3l.5 2.6 1.8.8 2.2-1.500 2.100 2.100-1.500 2.200.8 1.800 2.600.5v3l-2.600.5-.8 1.800 1.500 2.200-2.100 2.100-2.200-1.500-1.800.8-.5 2.600h-3l-.5-2.600-1.800-.8-2.200 1.500-2.100-2.100 1.500-2.200-.8-1.800-2.600-.5v-3l2.600-.5.8-1.800-1.500-2.200 2.100-2.100 2.200 1.500 1.800-.8z"/></svg></button><div id="menu" hidden><button class="btn" data-page="look">Appearance</button><button class="btn" data-page="more">History &amp; backup</button></div></header><div id="view"></div></main>
+<main><header class="row"><div id="hi"></div><h1 id="title"></h1><input type="hidden" id="month"><button class="btn" id="mbtn" data-a="pick" style="margin-left:auto;background:var(--card)"></button><button class="btn icon" id="chatbtn" aria-label="AI chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4zM8 10.5h.01M12 10.5h.01M16 10.5h.01"/></svg></button><button class="btn icon" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M10.5 2h3l.5 2.6 1.8.8 2.2-1.500 2.100 2.100-1.500 2.200.8 1.800 2.600.5v3l-2.600.5-.8 1.800 1.500 2.200-2.100 2.100-2.200-1.500-1.800.8-.5 2.600h-3l-.5-2.600-1.800-.8-2.200 1.500-2.100-2.100 1.500-2.200-.8-1.800-2.600-.5v-3l2.600-.5.8-1.800-1.500-2.200 2.100-2.100 2.200 1.500 1.800-.8z"/></svg></button><div id="menu" hidden><button class="btn" data-page="look">Appearance</button><button class="btn" data-page="more">History &amp; backup</button></div></header><div id="view"></div></main>
 <div id="sheet"></div>
+<div id="chat" hidden></div>
 <nav></nav>
 <script>
 const $=s=>document.querySelector(s);
@@ -322,12 +330,58 @@ document.onchange=async e=>{
     }catch{alert('This is not a valid backup file.')}
   }
 };
+// AI chat. The key is stored on its own, so it is never part of a backup file.
+const MODELS=['gemini-3.8-flash','gemini-3.5-flash-lite','gemini-3.1-flash-lite'];
+let key='',talk=[],busy=false,problem='';
+const store=v=>db&&db.transaction('s','readwrite').objectStore('s').put(v,'aikey');
+const context=()=>JSON.stringify({today:today(),viewingMonth:mon(),salaryByMonthAndCutoff:data.salary,debts:data.debts.map(d=>({lender:groupOf(d).name,name:d.name,amount:d.amount,due:d.due,cutoff:d.cut,month:d.month,paid:d.paid,note:d.note})),savingsGoal:data.goal,savings:data.savings.map(x=>({amount:x.amount,date:x.date,note:x.note}))});
+function chat(){
+  const box=$('#chat');
+  box.innerHTML=`<header class="row"><b>AI assistant</b><span>${key?'<button class="btn" data-c="key">Change key</button> ':''}<button class="btn" data-c="close">✕</button></span></header>`+(key?
+  `<div id="msgs"><div class="bub ai">Hi Steven! Ask me about your debts, salary or savings.</div>${talk.map(m=>`<div class="bub ${m.role==='user'?'me':'ai'}">${esc(m.text)}</div>`).join('')}${busy?'<div class="bub ai">Typing…</div>':''}${problem?`<div class="bub ai r">${esc(problem)}</div>`:''}</div><form><input name="q" placeholder="Type a message" autocomplete="off" aria-label="Message"><button class="btn pri" ${busy?'disabled':''}>Send</button></form>`
+  :`<div id="msgs"><div class="bub ai">Paste your Gemini API key to start. It stays on this phone only.\n\nWhen you send a message, your debts, salary and savings records go to Google. On the free tier, Google may use them to improve its products.</div></div><form><input name="key" type="password" placeholder="Paste API key" autocomplete="off" aria-label="API key"><button class="btn pri">Save</button></form>`);
+  $('#msgs').scrollTop=1e6;
+}
+async function ask(q){
+  busy=true;problem='';talk.push({role:'user',text:q});chat();
+  let status=0;
+  try{
+    const body=JSON.stringify({systemInstruction:{parts:[{text:'You are a friendly money assistant inside a personal budget tracker. Amounts are Philippine pesos. Reply in the language the user writes in (English, Tagalog or Taglish), briefly, in plain text without markdown. Use only the records below for facts about the user; say so if something is missing. You can read the records but cannot change them. Records: '+context()}]},contents:talk.slice(-11).map(m=>({role:m.role,parts:[{text:m.text}]}))});
+    let answer='';
+    for(const model of MODELS){
+      const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body});
+      status=r.status;
+      if(r.ok){answer=((await r.json()).candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('').trim();break}
+      if(![404,429,500,503].includes(status))break;
+    }
+    if(!answer)throw 0;
+    talk.push({role:'model',text:answer});
+  }catch{
+    talk.pop();
+    problem=[400,401,403].includes(status)?`Google rejected the request (error ${status}). Check your API key with “Change key”.`:status===429?'Free limit reached. Please try again later.':status?`The AI couldn’t answer (error ${status}). Please try again.`:'No connection. Check your internet and try again.';
+  }
+  busy=false;chat();
+}
+$('#chatbtn').onclick=e=>{e.stopPropagation();$('#menu').hidden=true;const box=$('#chat');box.hidden=!box.hidden;if(!box.hidden)chat()};
+$('#chat').onclick=e=>{
+  e.stopPropagation();
+  const c=e.target.closest('button')?.dataset.c;
+  if(c==='close')$('#chat').hidden=true;
+  if(c==='key'){key='';talk=[];problem='';store('');chat()}
+};
+$('#chat').onsubmit=e=>{
+  e.preventDefault();e.stopPropagation();
+  const f=Object.fromEntries(new FormData(e.target));
+  if(f.key!==undefined){if(f.key.trim()){key=f.key.trim();store(key);chat()}}
+  else if(f.q.trim()&&!busy)ask(f.q.trim());
+};
+
 render();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 try{
   const q=indexedDB.open('sahod',1);
   q.onupgradeneeded=()=>q.result.createObjectStore('s');
-  q.onsuccess=()=>{db=q.result;const g=db.transaction('s').objectStore('s').get('data');g.onsuccess=()=>{if(g.result)data=fill(g.result);render()}};
+  q.onsuccess=()=>{db=q.result;const k=db.transaction('s').objectStore('s').get('aikey');k.onsuccess=()=>{key=k.result||''};const g=db.transaction('s').objectStore('s').get('data');g.onsuccess=()=>{if(g.result)data=fill(g.result);render()}};
   q.onerror=()=>alert('Can’t open storage. Don’t use private browsing.');
   navigator.storage?.persist?.();
 }catch{alert('Storage is not available in this browser.')}
